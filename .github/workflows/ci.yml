@@ -62,6 +62,11 @@ jobs:
       - name: Lint
         run: yarn lint
 
+      # next build type-checks pages only; this also covers tests, which is
+      # where two PRs that each passed CI broke main on 2026-12-01.
+      - name: Type-check (pages and tests)
+        run: npx tsc --noEmit
+
       - name: Build
         run: yarn build
         env:
