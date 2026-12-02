@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
+import { COPY, SURFACE_LINE } from 'src/lib/deepDive'
 import { WORK_DESCRIPTION, WORK_INTRO, WORK_THESIS } from 'src/lib/narrative'
 import { ROUTE_KEYS } from 'src/lib/routes'
 import { EXPERIENCE, FOCUS_NOTE, HERO_SUMMARY, SITE_DESCRIPTION, SUMMARY } from 'src/lib/resume'
@@ -14,6 +15,8 @@ const PUBLIC_TEXT = [
   ...EXPERIENCE.flatMap((r) => r.bullets),
   read('src/pages/consulting.tsx'),
   read('src/pages/index.tsx'),
+  SURFACE_LINE,
+  JSON.stringify(COPY),
 ].join('\n')
 
 describe('career narrative', () => {

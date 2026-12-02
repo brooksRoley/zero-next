@@ -25,10 +25,13 @@ export const LOCATION = 'Orange County, CA'
 export const AVAILABILITY =
   'Open to senior full-stack, front-end systems, and tooling roles in Orange County (Irvine) or remote.'
 
-// The home page's one-line headline under the name. A level, not a past title:
-// the role titles in EXPERIENCE stay as they were held.
-export const HEADLINE =
-  'Senior Software Engineer · Interactive Systems, Web Performance & Tooling · Orange County, CA'
+// The home page's one-line headline under the name. What the work is, not a
+// title: Brooks dropped "Senior Software Engineer" from the site on 2026-12-01.
+// The role titles in EXPERIENCE stay as they were held.
+export const HEADLINE = 'Interfaces, engines, and the tools that keep them honest · Orange County, CA'
+
+// The browser tab and link-preview title, site-wide and on the home page.
+export const SITE_TITLE = 'Brooks Roley · Interfaces, engines and tools · Orange County, CA'
 
 // The home hero's one-paragraph pitch. The hero, its loading fallback and the
 // site-wide meta description all read from here so they cannot drift apart.
@@ -45,8 +48,8 @@ export const FOCUS_NOTE =
 
 // Search results and link previews. Kept under ~160 characters so it is not cut off.
 export const SITE_DESCRIPTION =
-  'Brooks Roley, senior software engineer in Orange County, CA: React, TypeScript, Python, C++ and WebAssembly. ' +
-  'Open to full-time roles.'
+  'Brooks Roley, Orange County, CA: interfaces, engines and tools in React, TypeScript, Python, C++ and ' +
+  'WebAssembly. Open to full-time roles.'
 
 // Person structured data (schema.org) for the home page. Facts only from this file.
 export const KNOWS_ABOUT = ['TypeScript', 'React', 'C++', 'WebAssembly', 'Python', 'Distributed Systems']
