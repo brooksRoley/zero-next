@@ -3,14 +3,14 @@ import fs from 'fs'
 import path from 'path'
 import { WORK_DESCRIPTION, WORK_INTRO, WORK_THESIS } from 'src/lib/narrative'
 import { ROUTE_KEYS } from 'src/lib/routes'
-import { AI_NOTE, EXPERIENCE, HERO_SUMMARY, SITE_DESCRIPTION, SUMMARY } from 'src/lib/resume'
+import { EXPERIENCE, FOCUS_NOTE, HERO_SUMMARY, SITE_DESCRIPTION, SUMMARY } from 'src/lib/resume'
 
 const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8')
 
 // What a recruiter can read about the career: the Work page, the home hero and the resume.
 const PUBLIC_TEXT = [
   WORK_THESIS, WORK_INTRO, WORK_DESCRIPTION,
-  SUMMARY, HERO_SUMMARY, AI_NOTE, SITE_DESCRIPTION,
+  SUMMARY, HERO_SUMMARY, FOCUS_NOTE, SITE_DESCRIPTION,
   ...EXPERIENCE.flatMap((r) => r.bullets),
   read('src/pages/consulting.tsx'),
   read('src/pages/index.tsx'),
