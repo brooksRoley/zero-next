@@ -1,0 +1,84 @@
+{
+  "about": "Failure classes the site's agents have hit. Every audit finding is tagged with one id. A class seen twice must be guarded by a test or a CI step, or say why it cannot be. Maintained by the learn-loop skill; see docs/agents/learning-loop.md.",
+  "classes": [
+    {
+      "id": "merge-skew",
+      "summary": "Two PRs each pass CI alone and break main together (a rename in one, a stale import in the other).",
+      "seen": ["2026-12-01"],
+      "guard": { "kind": "ci", "ref": "Type-check (pages and tests)" },
+      "source": "PR #112: #105 merged after #109 renamed AI_NOTE; tsc failed on main"
+    },
+    {
+      "id": "false-green",
+      "summary": "A session reports tests, lint or tsc as passing without the command's own output or exit code.",
+      "seen": ["2026-07-04", "2026-12-01"],
+      "guard": { "kind": "rule", "ref": ".claude/skills/verify-claims/SKILL.md" },
+      "whyNoTest": "A claim in prose cannot be unit-tested. The verify-claims skill requires pasted output and exit codes read without a pipe; CI is the backstop on every PR.",
+      "source": "281/281 claimed while red for six weeks (CLAUDE.md 2026-07-04); tsc exit read from tail's $? (2026-12-01)"
+    },
+    {
+      "id": "stale-doc-claim",
+      "summary": "An instruction file states a fact about the repo that is no longer true (test counts, routes, files).",
+      "seen": ["2026-07-04"],
+      "guard": { "kind": "rule", "ref": ".claude/skills/site-audit/SKILL.md" },
+      "source": "CLAUDE.md said the project had no tests while 338 existed"
+    },
+    {
+      "id": "stranded-branch",
+      "summary": "A branch is pushed and never opened as a PR, so its work is invisible to review.",
+      "seen": ["2026-07-04"],
+      "guard": { "kind": "rule", "ref": ".claude/skills/site-audit/SKILL.md" },
+      "source": "Four branches accumulated in July 2026, one hiding a security fix for five days"
+    },
+    {
+      "id": "copy-misspelling",
+      "summary": "A product or technology name is misspelled in copy a recruiter can read.",
+      "seen": ["2026-10-07"],
+      "guard": { "kind": "test", "ref": "src/lib/__tests__/resume.test.ts" },
+      "source": "\"Node.is\" and \"Veutify\" sat in the resume PDF for fourteen months"
+    },
+    {
+      "id": "unstated-claim",
+      "summary": "Public copy claims an entity, employer, client or skill that Brooks has not stated.",
+      "seen": ["2026-10-07", "2026-11-05"],
+      "guard": { "kind": "test", "ref": "src/lib/__tests__/narrative.test.ts" },
+      "source": "An LLC that does not exist (2026-10-07); a computer vision and robotics story the resume does not support (2026-11-05)"
+    },
+    {
+      "id": "unfinished-public",
+      "summary": "A public page shows placeholder or unfinished work: \"Coming soon\", a 0% tracker, a config hint.",
+      "seen": ["2026-10-07", "2026-10-20"],
+      "guard": { "kind": "test", "ref": "src/lib/__tests__/hiringReadiness.test.ts" },
+      "source": "Three Coming-soon pages (2026-10-07); Stat Galaxy's public Prototype heading (2026-10-20)"
+    },
+    {
+      "id": "money-ask",
+      "summary": "A tip jar, funding page or payment ask reappears on a public page after Brooks retired it.",
+      "seen": ["2026-11-04"],
+      "guard": { "kind": "test", "ref": "src/lib/__tests__/noTipJar.test.ts" },
+      "source": "/funding retired 2026-10-23"
+    },
+    {
+      "id": "secret-compare",
+      "summary": "A secret is compared with === or accepted on a route it was not issued for.",
+      "seen": ["2026-10-08"],
+      "guard": { "kind": "test", "ref": "src/lib/__tests__/safeEqual.test.ts" },
+      "source": "fde5b60: admin secrets compared in constant time"
+    },
+    {
+      "id": "unreadable-copy",
+      "summary": "Text fails WCAG AA contrast against what is drawn behind it.",
+      "seen": ["2026-12-01"],
+      "guard": { "kind": "pending", "ref": "design/deep-dive-home" },
+      "source": "Two dive zones failed 4.5:1 until the palette was changed (deepDive.test.ts, PR #115)"
+    },
+    {
+      "id": "review-overload",
+      "summary": "More routine PRs are open than Brooks can review, and the queue stalls.",
+      "seen": ["2026-08-21", "2026-12-01"],
+      "guard": { "kind": "rule", "ref": ".claude/skills/site-audit/SKILL.md" },
+      "whyNoTest": "Open PRs live on GitHub, not in the repo. The routine counts them with gh before opening one and stops at four.",
+      "source": "A 5-PR stack sat 9-13 days (2026-08); the four-PR cap stalled the routine until #105-#111 merged (2026-12-01)"
+    }
+  ]
+}
