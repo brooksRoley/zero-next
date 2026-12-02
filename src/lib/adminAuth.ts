@@ -21,3 +21,13 @@ export function isValidAdminKey(req: NextApiRequest): boolean {
   const adminKey = process.env.ADMIN_KEY;
   return !!adminKey && safeEqual(req.headers["x-admin-key"], adminKey);
 }
+
+// Read-only key for GET /api/admin/analytics only (header x-analytics-key).
+// It exists so a scheduled agent can read the visitor scorecard without
+// holding ADMIN_KEY, which also runs migrations, ingests and paid-API
+// simulations. No other route may accept it; analyticsReadKey.test.ts
+// fails if one does.
+export function isValidAnalyticsReadKey(req: NextApiRequest): boolean {
+  const readKey = process.env.ANALYTICS_READ_KEY;
+  return !!readKey && safeEqual(req.headers["x-analytics-key"], readKey);
+}

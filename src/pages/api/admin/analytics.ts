@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { supabase } from "src/lib/supabase";
-import { isValidAdminKey } from "src/lib/adminAuth";
+import { isValidAdminKey, isValidAnalyticsReadKey } from "src/lib/adminAuth";
 import { safeEqual } from "src/lib/safeEqual";
 import { computeCalibration, median } from "src/lib/pente/puzzleCalibration";
 import { STARTING_ELO } from "src/lib/pente/elo";
@@ -14,10 +14,12 @@ import { readVisitorStats, type VisitorStats } from "src/lib/visitorStats";
 // /api/admin/leads) so non-browser sessions — this routine's own CFO/CTO/
 // Data-Sci audits included — can read unit-economics data without a browser
 // session, instead of estimating cost/engagement off rate-limit ceilings.
+// The read-only x-analytics-key (ANALYTICS_READ_KEY) is accepted here and
+// nowhere else, so the routine can read this GET without holding ADMIN_KEY.
 function isAuthorized(req: NextApiRequest): boolean {
   const expected = process.env.ADMIN_SESSION_TOKEN;
   const cookieOk = safeEqual(req.cookies?.tracker_session, expected);
-  return cookieOk || isValidAdminKey(req);
+  return cookieOk || isValidAdminKey(req) || isValidAnalyticsReadKey(req);
 }
 
 // Surfaced first and always shown (even at zero) because they map directly to
@@ -208,10 +210,14 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  if (!process.env.ADMIN_SESSION_TOKEN && !process.env.ADMIN_KEY) {
+  if (
+    !process.env.ADMIN_SESSION_TOKEN &&
+    !process.env.ADMIN_KEY &&
+    !process.env.ANALYTICS_READ_KEY
+  ) {
     return res.status(503).json({
       error:
-        "Admin access is not configured (missing ADMIN_SESSION_TOKEN or ADMIN_KEY).",
+        "Admin access is not configured (missing ADMIN_SESSION_TOKEN, ADMIN_KEY or ANALYTICS_READ_KEY).",
     });
   }
 
