@@ -9,7 +9,7 @@ yarn dev        # Start development server on localhost:3000
 yarn build      # Build for production
 yarn start      # Start production server
 yarn lint       # Run ESLint directly (not next lint — Next.js 16 broke it)
-yarn test       # Run the vitest suite once (1643 tests as of 2026-10-26)
+yarn test       # Run the vitest suite once (2203 tests as of 2026-12-01)
 yarn test:watch # Vitest in watch mode
 ```
 
@@ -160,6 +160,8 @@ There are two independent auth layers. Neither uses a third-party auth provider 
 - Pattern: each handler verifies `req.headers["x-admin-key"] === process.env.ADMIN_KEY` (manual calls) and/or `req.headers.authorization === \`Bearer ${process.env.CRON_SECRET}\`` (Vercel Cron). Unauthorized requests get `401` before any work runs.
 - Routes using this: `api/nba/admin/ingest.ts` (both), `api/nba/admin/setup.ts` (`ADMIN_KEY`), `api/nba/admin/simulate.ts` (`ADMIN_KEY`), `api/nba/predictions/settle.ts` (both).
 - Env vars: `ADMIN_KEY` (manual admin calls), `CRON_SECRET` (Vercel Cron's `Authorization` header).
+
+**One read-only exception (2026-12-01).** `GET /api/admin/analytics` also accepts `x-analytics-key` = `ANALYTICS_READ_KEY` (`isValidAnalyticsReadKey` in `src/lib/adminAuth.ts`), so a scheduled agent can read the visitor scorecard without holding `ADMIN_KEY`. No other route may accept it; `src/lib/__tests__/analyticsReadKey.test.ts` fails if one does.
 
 When adding a new admin/cron endpoint, reuse the `x-admin-key`/`CRON_SECRET` check above — do **not** introduce a new secret. When adding a new private *page*, extend the `matcher` in `src/proxy.ts` rather than rolling per-page auth.
 

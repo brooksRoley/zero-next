@@ -57,11 +57,13 @@ function mockSqlDefaults() {
 describe("api/admin/analytics auth", () => {
   const ORIGINAL_SESSION_TOKEN = process.env.ADMIN_SESSION_TOKEN;
   const ORIGINAL_ADMIN_KEY = process.env.ADMIN_KEY;
+  const ORIGINAL_READ_KEY = process.env.ANALYTICS_READ_KEY;
 
   beforeEach(() => {
     mockSql.mockReset();
     delete process.env.ADMIN_SESSION_TOKEN;
     delete process.env.ADMIN_KEY;
+    delete process.env.ANALYTICS_READ_KEY;
   });
 
   afterEach(() => {
@@ -69,6 +71,8 @@ describe("api/admin/analytics auth", () => {
     else process.env.ADMIN_SESSION_TOKEN = ORIGINAL_SESSION_TOKEN;
     if (ORIGINAL_ADMIN_KEY === undefined) delete process.env.ADMIN_KEY;
     else process.env.ADMIN_KEY = ORIGINAL_ADMIN_KEY;
+    if (ORIGINAL_READ_KEY === undefined) delete process.env.ANALYTICS_READ_KEY;
+    else process.env.ANALYTICS_READ_KEY = ORIGINAL_READ_KEY;
   });
 
   it("returns 503 when neither ADMIN_SESSION_TOKEN nor ADMIN_KEY is configured", async () => {
@@ -141,5 +145,41 @@ describe("api/admin/analytics auth", () => {
     await handler(req, res);
 
     expect(res._status).toBe(200);
+  });
+
+  it("authorizes a valid x-analytics-key when only ANALYTICS_READ_KEY is set", async () => {
+    process.env.ANALYTICS_READ_KEY = "read-only";
+    mockSqlDefaults();
+    const { default: handler } = await import("../../pages/api/admin/analytics");
+    const req = createMockReq({}, { "x-analytics-key": "read-only" });
+    const res = createMockRes();
+
+    await handler(req, res);
+
+    expect(res._status).toBe(200);
+  });
+
+  it("rejects a wrong x-analytics-key", async () => {
+    process.env.ANALYTICS_READ_KEY = "read-only";
+    const { default: handler } = await import("../../pages/api/admin/analytics");
+    const req = createMockReq({}, { "x-analytics-key": "nope" });
+    const res = createMockRes();
+
+    await handler(req, res);
+
+    expect(res._status).toBe(401);
+    expect(mockSql).not.toHaveBeenCalled();
+  });
+
+  it("does not accept the read key in the x-admin-key header", async () => {
+    process.env.ADMIN_KEY = "correct-key";
+    process.env.ANALYTICS_READ_KEY = "read-only";
+    const { default: handler } = await import("../../pages/api/admin/analytics");
+    const req = createMockReq({}, { "x-admin-key": "read-only" });
+    const res = createMockRes();
+
+    await handler(req, res);
+
+    expect(res._status).toBe(401);
   });
 });
