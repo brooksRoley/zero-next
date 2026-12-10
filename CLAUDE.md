@@ -233,6 +233,15 @@ These rules outrank any product goal.
 - **Errors don't leak internals.** API routes return a generic message to
   the client and log the detail server-side.
 
+## Agents: audit, fix, learn
+
+Scheduled and interactive agents share one loop (design: `docs/agents/learning-loop.md`). The
+`auditor` agent runs the `site-audit` skill read-only and tags each finding with a failure class from
+`docs/agents/classes.json`; the `fixer` agent fixes one finding in a worktree with the test that would
+have caught it; the weekly `learn-loop` skill turns any class seen twice into a test or CI step.
+`verify-claims` is how any of them proves a check passed. `src/lib/__tests__/learningLoop.test.ts`
+fails if a guard goes missing or a repeated class stays unguarded without a reason.
+
 ## Owner routine
 
 The owner's scheduled-agent instructions (roles, cadence, board) are kept privately, outside this repo.
