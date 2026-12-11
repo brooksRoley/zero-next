@@ -37,12 +37,21 @@ The PR follows the Sustainable Cadence rules (it counts toward the four-PR cap) 
 Its body includes a "What this teaches" box with a `Level:` line, usually "L6: cross-codebase
 consistency" or "L5: measurement".
 
-## 4. Report (three lines)
+## 3b. Measure the guards
+
+Run `yarn agents:effectiveness`. A class seen after its `guardedOn` date is a leak:
+- **leaked** (test or CI guard): strengthen the test so it fails on the new sighting, and add that date
+  to the class's `revised`. `effectiveness.test.ts` fails until you do.
+- **rule-leaked**: the written rule did not stop it. Prefer this class when picking what to guard in step 3.
+- A new guard gets `guardedOn` = the date its PR merged.
+
+## 4. Report (four lines)
 
 ```
 Retro <date>: <N> findings in <M> classes. Most repeated: [<id>] ×<n>.
 Guarded: [<id>] by <test or CI step> (PR #<n>) | nothing crossed the threshold.
 New classes: <ids or none>.
+Guards: <the total line from yarn agents:effectiveness>.
 ```
 
 Append the report to Running Notes' Session History. If no class crossed the threshold, open no PR.

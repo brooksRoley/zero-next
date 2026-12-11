@@ -28,7 +28,7 @@ test and report only if it fails.
 ### Readiness (every session)
 - `[unfinished-public]` `yarn vitest run src/lib/__tests__/hiringReadiness.test.ts`
 - `[copy-misspelling]` `yarn vitest run src/lib/__tests__/resume.test.ts`
-- `[stale-doc-claim]` `public/Brooks_Roley.pdf` is not older than `src/lib/resume.ts`
+- `[stale-artifact]` `public/Brooks_Roley.pdf` is not older than `src/lib/resume.ts`
   (`git log -1 --format=%cs -- <file>` on each).
 
 ### Public copy
