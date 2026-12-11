@@ -52,7 +52,7 @@ export const SITE_DESCRIPTION =
   'WebAssembly. Open to full-time roles.'
 
 // Person structured data (schema.org) for the home page. Facts only from this file.
-export const KNOWS_ABOUT = ['TypeScript', 'React', 'C++', 'WebAssembly', 'Python', 'Distributed Systems']
+export const KNOWS_ABOUT = ['TypeScript', 'React', 'C++', 'WebAssembly', 'Python']
 
 // One line per break between roles, each placed after the entry at its index.
 // Brooks chose (2026-10-28) one line for the years between Grove and Zoox and
