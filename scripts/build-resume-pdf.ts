@@ -13,6 +13,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { EDUCATION, EXPERIENCE, INTERLUDES, LOCATION, SKILLS, SUMMARY } from '../src/lib/resume'
+import { resumePdfHash } from '../src/lib/resumePdfHash'
 
 // The email appears on the PDF only, never in the page's HTML. Kept in pieces
 // so a plain-text scrape of this repository doesn't lift it whole. No phone
@@ -115,4 +116,8 @@ if (!fs.existsSync(OUT) || fs.statSync(OUT).mtimeMs < startedAt) {
   console.error('Chrome did not write the PDF.')
   process.exit(1)
 }
+// Stamp what this PDF was built from; resumePdfStamp.test.ts compares it.
+const STAMP = path.join(process.cwd(), 'src', 'lib', 'resumePdfStamp.json')
+fs.writeFileSync(STAMP, JSON.stringify({ sourceHash: resumePdfHash() }, null, 2) + '\n')
+
 console.log(`Wrote ${path.relative(process.cwd(), OUT)} (${fs.statSync(OUT).size} bytes)`)
