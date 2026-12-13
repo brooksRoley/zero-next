@@ -198,6 +198,35 @@ export function makeCapSpace(roster: QuestPlayer[], seed: number): CapSpace {
   return fallback
 }
 
+export type CapSpaceGapStats = {
+  /** Boards measured. */
+  boards: number
+  /** Boards where the greedy shortcut signs less rating than the exact answer. */
+  greedyLoses: number
+  /** greedyLoses / boards; 0 when no seed was given. */
+  loseRate: number
+  /** Mean of (exact value - greedy value) over all boards. */
+  meanGap: number
+  /** Largest single-board gap. */
+  maxGap: number
+}
+
+/** Measures how often (and by how much) greedy-by-rating loses to the knapsack on a roster. */
+export function capSpaceGapStats(roster: QuestPlayer[], seeds: readonly number[]): CapSpaceGapStats {
+  let greedyLoses = 0
+  let total = 0
+  let maxGap = 0
+  for (const seed of seeds) {
+    const b = makeCapSpace(roster, seed)
+    const gap = b.solution.value - b.greedyValue
+    if (gap > 0) greedyLoses++
+    total += gap
+    maxGap = Math.max(maxGap, gap)
+  }
+  const boards = seeds.length
+  return { boards, greedyLoses, loseRate: boards ? greedyLoses / boards : 0, meanGap: boards ? total / boards : 0, maxGap }
+}
+
 export type CapVerdict =
   | { ok: true; value: number }
   | { ok: false; reason: 'over' | 'short'; value: number; cost: number }

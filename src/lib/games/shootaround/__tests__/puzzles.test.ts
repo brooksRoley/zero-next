@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { edgeKey } from 'src/lib/games/passcut/graph'
 import {
   CAP,
+  capSpaceGapStats,
   COPIES_FOR_STAR,
   READ_MARGIN,
   STATIONS,
@@ -202,5 +203,38 @@ describe('the lineup', () => {
       'The game',
     ])
     expect(STATIONS.at(-1)?.game).toBe('Hardwood')
+  })
+})
+
+describe('Cap space: how often greedy loses on the real roster', () => {
+  const YEAR = Array.from({ length: 365 }, (_, i) => {
+    const d = new Date(Date.UTC(2027, 0, 1 + i))
+    return seedFor(d.toISOString().slice(0, 10), 'capSpace')
+  })
+  const stats = capSpaceGapStats(ROSTER, YEAR)
+
+  it('measures a year of daily boards', () => {
+    // Measured by running this test on 2026-12-13 against public/hardwood/engine_roster.json.
+    expect(stats.boards).toBe(365)
+    expect(stats.greedyLoses).toBe(365)
+    expect(stats.maxGap).toBe(95)
+    expect(stats.meanGap).toBeCloseTo(42.27, 2)
+  })
+
+  it('loses on at least 90% of boards (the floor the lesson needs)', () => {
+    expect(stats.loseRate).toBeGreaterThanOrEqual(0.9)
+  })
+
+  it('returns zeros for an empty seed list', () => {
+    expect(capSpaceGapStats(ROSTER, [])).toEqual({ boards: 0, greedyLoses: 0, loseRate: 0, meanGap: 0, maxGap: 0 })
+  })
+
+  it('never has greedy beating exact', () => {
+    for (const seed of YEAR) {
+      const b = makeCapSpace(ROSTER, seed)
+      expect(b.greedyValue).toBeLessThanOrEqual(b.solution.value)
+    }
+    expect(stats.meanGap).toBeGreaterThanOrEqual(0)
+    expect(stats.maxGap).toBeGreaterThanOrEqual(stats.meanGap)
   })
 })
