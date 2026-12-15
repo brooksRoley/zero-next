@@ -96,8 +96,9 @@
       "id": "stale-artifact",
       "summary": "A committed build output no longer matches the source it is built from (resume PDF, WebAssembly).",
       "seen": ["2026-12-10"],
-      "guard": { "kind": "pending", "ref": "tests/resume-pdf-staleness" },
-      "source": "PR 115 changed resume.ts on 2026-12-02 without yarn resume:pdf; the PDF kept the old title until PR 117 (2026-12-10). PR 118 adds the stamp test"
+      "guard": { "kind": "test", "ref": "src/lib/__tests__/resumePdfStamp.test.ts" },
+      "guardedOn": "2026-12-11",
+      "source": "PR 115 changed resume.ts on 2026-12-02 without yarn resume:pdf; the PDF kept the old title until PR 117 (2026-12-10). PR 118 (merged 2026-12-11) adds the stamp test"
     }
   ]
 }
