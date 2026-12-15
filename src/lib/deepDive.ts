@@ -7,6 +7,7 @@
 // Altitude is measured in screens. 0 is the waterline; +1 is one screen up,
 // -1 one screen down. A zone's altitude is the world height at the middle of
 // the viewport when that zone is centred on screen.
+import type { RGB } from 'src/lib/contrast'
 
 export type ZoneId = 'space' | 'clouds' | 'surface' | 'sunlit' | 'twilight' | 'midnight' | 'abyss'
 
@@ -40,7 +41,7 @@ export const TEXT_REACH = 0.32
 
 // ── Colour ──────────────────────────────────────────────────────────────────
 
-export type RGB = [number, number, number]
+export type { RGB }
 
 type Stop = { z: number; day: string; night: string }
 
@@ -100,20 +101,8 @@ export function css([r, g, b]: RGB, alpha = 1): string {
   return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha})`
 }
 
-/** WCAG relative luminance. */
-export function luminance([r, g, b]: RGB): number {
-  const lin = (c: number) => {
-    const s = c / 255
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-}
-
-/** WCAG contrast ratio between two colours, 1 to 21. */
-export function contrast(a: RGB, b: RGB): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (hi + 0.05) / (lo + 0.05)
-}
+// The WCAG helpers live in contrast.ts so game HUDs share them; re-exported here.
+export { luminance, contrast, worstContrast } from 'src/lib/contrast'
 
 // ── Scroll → altitude ───────────────────────────────────────────────────────
 

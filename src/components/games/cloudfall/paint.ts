@@ -272,12 +272,17 @@ function drawHillLayer(ctx: CanvasRenderingContext2D, layer: HillLayer, w: numbe
   }
 }
 
+/** The sky gradient, top (0) to bottom (1). Exported so a test can sweep text over it. */
+export const SKY_STOPS: ReadonlyArray<readonly [number, string]> = [
+  [0, '#4cc3f5'],
+  [0.55, '#a9e9ff'],
+  [1, '#fff3cf'],
+]
+
 /** The whole backdrop at time `t` seconds. Pass a fixed t for a still frame. */
 export function drawSky(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
   const sky = ctx.createLinearGradient(0, 0, 0, h)
-  sky.addColorStop(0, '#4cc3f5')
-  sky.addColorStop(0.55, '#a9e9ff')
-  sky.addColorStop(1, '#fff3cf')
+  for (const [at, colour] of SKY_STOPS) sky.addColorStop(at, colour)
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, w, h)
 
