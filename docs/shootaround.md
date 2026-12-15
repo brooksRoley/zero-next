@@ -23,6 +23,16 @@ real round of Hardwood, the site's core game, where all four ideas show up at on
 | `src/components/games/shootaround/HardwoodStation.tsx` | The Hardwood station: link out, watch for a fight |
 | `src/pages/games/shootaround.tsx` | Day, roster load, stepper, events, summary |
 
+## Measured: how often greedy loses
+
+`capSpaceGapStats` (`puzzles.ts`) runs `makeCapSpace` over a list of seeds. Over the 365
+daily seeds of 2027 on Hardwood's shipped roster, the greedy-by-rating shortcut signs
+less rating than the exact knapsack on 365 of 365 boards (mean gap 42.27, max 95).
+Those numbers came from running `puzzles.test.ts` ("how often greedy loses"), which
+pins them and fails if the rate drops below 90%. The generator prefers boards where
+greedy falls short, so this is a check that the preference still finds one, not a
+claim about random free-agent pools.
+
 ## Decisions and tradeoffs
 
 - **Borrow rules, don't embed games.** Pass & Cut and Read & React unlock levels in
