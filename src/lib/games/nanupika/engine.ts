@@ -510,6 +510,15 @@ export function stepGame(g: GameState, dt: number, hooks: StepHooks = {}): StepE
 export const STEP_MS = 16
 
 /**
+ * Most game time one advance() call will play out. A caller that hands over a
+ * huge dt (a stalled tab, a debugger pause) would otherwise run thousands of
+ * steps inside one frame and freeze the page; the surplus is dropped instead.
+ * The canvas already clamps real frames to 100 ms x speed, so this only bites
+ * when something upstream is wrong.
+ */
+export const MAX_ADVANCE_MS = 1000
+
+/**
  * Advances by a frame's worth of game time using fixed STEP_MS steps, carrying
  * any remainder to the next frame. A tower fires at most once per step and ants
  * move a whole step at a time, so one big step (a 3× speed frame on a slow
@@ -518,7 +527,7 @@ export const STEP_MS = 16
  * fixed step the outcome is identical at any frame rate or game speed.
  */
 export function advance(g: GameState, dt: number, hooks: StepHooks = {}): StepEvent {
-  g.pendingMs += dt
+  g.pendingMs = Math.min(g.pendingMs + Math.max(0, dt), MAX_ADVANCE_MS)
   while (g.pendingMs >= STEP_MS && g.phase === 'wave') {
     g.pendingMs -= STEP_MS
     const event = stepGame(g, STEP_MS, hooks)

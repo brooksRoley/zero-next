@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  FOREST, MAP_TEMPLATES, ROAD, advance, createGame, generateMap, placeTower, sRng, startWave, stepGame, validatePath,
+  FOREST, MAP_TEMPLATES, MAX_ADVANCE_MS, ROAD, STEP_MS, advance, createGame, generateMap, placeTower, sRng, startWave, stepGame, validatePath,
   type GameState,
 } from '../engine'
 import { headroom } from '../bot'
@@ -106,6 +106,29 @@ describe('frame rate does not change the outcome', () => {
       return { phase: g.phase, lives: g.lives, score: g.score }
     }
     expect(run((g) => advance(g, frameMs))).toEqual(run((g) => stepGame(g, 16)))
+  })
+})
+
+describe('one advance() call is bounded', () => {
+  const fresh = () => {
+    const level = LEVELS[0]
+    const g = createGame(generateMap(level.template, level.cols, level.rows), level, sRng(3))
+    startWave(g)
+    return g
+  }
+  it('plays out at most MAX_ADVANCE_MS however large dt is', () => {
+    const huge = fresh()
+    const capped = fresh()
+    advance(huge, 10 * 60_000)
+    advance(capped, MAX_ADVANCE_MS)
+    expect(huge.pendingMs).toBeLessThan(STEP_MS)
+    expect(huge.gameTime).toBeGreaterThan(0)
+    expect(huge.gameTime).toBe(capped.gameTime)
+  })
+  it('ignores a negative dt', () => {
+    const g = fresh()
+    advance(g, -500)
+    expect(g.pendingMs).toBe(0)
   })
 })
 
