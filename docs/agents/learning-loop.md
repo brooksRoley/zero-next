@@ -53,6 +53,31 @@ So the loop has one job: **turn a repeated finding into a guard**, and do it on 
 - **The auditor cannot edit.** Separating finding from fixing keeps audits cheap to run often and
   keeps every change inside a reviewed PR.
 
+## Where the guards stand (2026-12-16)
+
+Output of `report()` on the real `classes.json`, run for 2026-12-16 (`src/lib/agents/__tests__/effectiveness.test.ts`
+checks the shape of it on every run):
+
+```
+merge-skew         ci      before 1  after 0   15d  holding
+false-green        rule    before 2  after 0   14d  holding
+stale-doc-claim    rule    before 1  after 0   14d  holding
+stranded-branch    rule    before 1  after 0   14d  holding
+copy-misspelling   test    before 1  after 0   70d  holding
+unstated-claim     test    before 2  after 0   41d  holding
+unfinished-public  test    before 1  after 1   70d  revised
+money-ask          test    before 0  after 1   54d  revised
+secret-compare     test    before 1  after 0   69d  holding
+unreadable-copy    pending before 1  after 0        pending
+review-overload    rule    before 2  after 1   14d  rule-leaked
+stale-artifact     test    before 1  after 0    5d  holding
+Guards: 8 holding, 2 revised after a leak, 0 leaked, 1 written rules leaked, 1 pending.
+```
+
+Known weakness: "holding" means *not seen again*, with no control for volume. A guard on a class that
+audits rarely look for reads as holding whether or not it works. `review-overload` is the one written rule
+that leaked, which is the case for promoting it to a test.
+
 ## What it does not do
 
 It does not merge, does not raise the four-PR cap, and does not change CLAUDE.md rules without a PR
