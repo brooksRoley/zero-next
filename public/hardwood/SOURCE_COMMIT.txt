@@ -16,11 +16,9 @@ CURRENTLY-DEPLOYED BUNDLE
 -------------------------
 Rebuilt 2026-12-18 (zero-next branch games/hardwood-vendor-2026-12-18).
 
-BballTactics source: main 68f5d12 (PR #19) plus PRs #23, #24 (head 4b7d18a,
-shared-core b0f0c1d) and #25 (head bb2af10), merged locally and built before
-they landed. Source tree: ff4ff16326f61ded2a75e0d4f0a4648222fb2e9d. Once all
-three are merged, `git rev-parse main^{tree}` in BballTactics must print that
-hash; record the merge commit here then.
+BballTactics source: 9d293c84a0dc974377b092fd35135eec624c9f10 (main, after PRs
+#25, #23 and #24; shared-core b0f0c1d). Built from those PRs merged locally; the
+merge commit has the identical tree, ff4ff16326f61ded2a75e0d4f0a4648222fb2e9d.
 
 What changed for players (BballTactics #19, #24, #25 over 5656582):
 Shootaround, a no-stakes sandbox court, from Open Gym; baskets on the JS backup
