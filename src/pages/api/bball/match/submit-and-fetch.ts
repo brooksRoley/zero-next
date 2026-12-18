@@ -6,6 +6,7 @@ import { sanitizeBoard } from "src/lib/bball/validateBoard";
 import { randomInt } from "crypto";
 import { serverRulesVersion } from "src/lib/bball/hardwood/rulesVersion";
 import { isMissingColumn } from "src/lib/bball/pgErrors";
+import { unverifiedPolicy } from "src/lib/bball/hardwood/unverifiedPolicy";
 
 const BOT_BOARD = {
   is_bot: true,
@@ -14,6 +15,33 @@ const BOT_BOARD = {
     { id: "bot_1", name: "Bench Warmer", cost: 1, x: 2, y: 3, stats: { shooting: 40, defense: 40, speed: 40 } },
   ],
 };
+
+/** A random board other runs submitted for this round. */
+async function fetchGhosts(round_number: number, run_id: string) {
+  if (unverifiedPolicy() !== "off") {
+    try {
+      // Leave out runs with a round that resolved unverified. NULL (not
+      // resolved yet, or from before verification) is not held against a run.
+      return await sql`
+        SELECT board_data FROM bball_board_states b
+        WHERE round_number = ${round_number} AND run_id != ${run_id}
+          AND NOT EXISTS (
+            SELECT 1 FROM bball_board_states u
+            WHERE u.run_id = b.run_id AND u.result_verified = FALSE
+          )
+        ORDER BY RANDOM() LIMIT 1
+      `;
+    } catch (err) {
+      // Before setup adds result_verified there is nothing to filter on.
+      if (!isMissingColumn(err)) throw err;
+    }
+  }
+  return sql`
+    SELECT board_data FROM bball_board_states
+    WHERE round_number = ${round_number} AND run_id != ${run_id}
+    ORDER BY RANDOM() LIMIT 1
+  `;
+}
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (applyBballCors(req, res)) return;
@@ -44,11 +72,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!check.ok) return res.status(400).json({ error: check.error });
 
   // Fetch a random opponent from the same round (excluding this run)
-  const rows = await sql`
-    SELECT board_data FROM bball_board_states
-    WHERE round_number = ${round_number} AND run_id != ${run_id}
-    ORDER BY RANDOM() LIMIT 1
-  `;
+  const rows = await fetchGhosts(round_number as number, run_id);
   const opponent_board = rows.length > 0 ? rows[0].board_data : BOT_BOARD;
 
   // The server issues the fight's seed and remembers which ghost it served,

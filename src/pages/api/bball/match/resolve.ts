@@ -6,6 +6,9 @@ import { loadRoster } from "src/lib/bball/roster";
 import { isMissingColumn } from "src/lib/bball/pgErrors";
 import { serverRulesVersion } from "src/lib/bball/hardwood/rulesVersion";
 import { replayRound, OFFENSE_IDS, COVERAGE_IDS } from "src/lib/bball/hardwood/replay";
+import {
+  cleanRulesVersion, isClientReason, unverifiedPolicy, type UnverifiedReason,
+} from "src/lib/bball/hardwood/unverifiedPolicy";
 import type { SanitizedBoard } from "src/lib/bball/validateBoard";
 
 const MAX_ROUNDS = 10; // mirrors economy.js MAX_ROUNDS
@@ -58,17 +61,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // scheme calls, and the same rules (engine + fight setup) as the client.
   // Then the server's result decides HP, not the client's report.
   let official = { result, margin, overtime } as { result: "win" | "loss"; margin: unknown; overtime: unknown };
-  let verified = false;
+  let unverified: UnverifiedReason | null = null;
   const row = boards[0];
   const seed = Number(row.fight_seed);
-  if (
-    hasFightColumns &&
-    Number.isInteger(seed) && seed > 0 &&
-    row.opponent_board && row.board_data &&
-    rules_version === serverRulesVersion() &&
-    typeof offense === "string" && OFFENSE_IDS.has(offense) &&
-    typeof coverage === "string" && COVERAGE_IDS.has(coverage)
+  if (!hasFightColumns) {
+    unverified = "no_fight_columns";
+  } else if (!Number.isInteger(seed) || seed <= 0 || !row.opponent_board || !row.board_data) {
+    unverified = "no_matchup";
+  } else if (rules_version !== serverRulesVersion()) {
+    unverified = rules_version ? "rules_mismatch" : "no_rules_version";
+  } else if (
+    typeof offense !== "string" || !OFFENSE_IDS.has(offense) ||
+    typeof coverage !== "string" || !COVERAGE_IDS.has(coverage)
   ) {
+    unverified = "bad_scheme";
+  } else {
     try {
       const replay = await replayRound({
         homeBoard: row.board_data as SanitizedBoard,
@@ -79,7 +86,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         seed,
       });
       official = { result: replay.result, margin: replay.awayScore - replay.homeScore, overtime: replay.overtime };
-      verified = true;
       if (replay.result !== result) {
         console.warn("bball resolve: re-run disagreed with the reported result", {
           run_id, round_number, reported: result, replay,
@@ -87,7 +93,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     } catch (err) {
       // A replay failure must not block the run: fall back to the report.
+      unverified = "replay_error";
       console.error("bball resolve: re-run failed; using the reported result", err);
+    }
+  }
+
+  const verified = unverified === null;
+
+  if (unverified) {
+    const rejected = isClientReason(unverified) && unverifiedPolicy() === "reject";
+    console.warn("bball resolve: round not verified", {
+      run_id, round_number, reason: unverified, client_rules: cleanRulesVersion(rules_version), rejected,
+    });
+    if (rejected) {
+      // Nothing is written: the round stays open, so a claim can't move the run.
+      return res.status(409).json({
+        error: "This game version is out of date, so the round can't be checked. Reload the page to update.",
+        reason: unverified,
+      });
     }
   }
 
@@ -117,10 +140,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     status: string;
   };
 
-  // Record whether this round's result was checked, for anything that ranks runs.
+  // Record whether this round's result was checked, for anything that ranks
+  // runs, and why not. The reason goes inside opponent_board, which only this
+  // handler reads and only before the round resolves, so it needs no new column.
   if (hasFightColumns) {
+    const versions = unverified && isClientReason(unverified)
+      ? { client_rules: cleanRulesVersion(rules_version), server_rules: serverRulesVersion() }
+      : {};
+    const note = unverified ? { unverified: { reason: unverified, ...versions } } : {};
     await sql`
-      UPDATE bball_board_states SET result_verified = ${verified}
+      UPDATE bball_board_states
+      SET result_verified = ${verified},
+          opponent_board = COALESCE(opponent_board, '{}'::jsonb) || ${JSON.stringify(note)}::jsonb
       WHERE run_id = ${run_id} AND round_number = ${round_number}
     `.catch((err: unknown) => {
       if (!isMissingColumn(err)) throw err;

@@ -134,7 +134,7 @@ The Pages Router has grown well past the original handful of routes; below is th
 **Games**
 - `src/pages/api/pente/` — Pente multiplayer + persistence: `create`, `join`, `move`, `player`, `puzzle-attempts`, `puzzle-bank`
 - `src/pages/api/go/player.js`, `src/pages/api/go/puzzle-attempts.js` — Go player profile + puzzle attempt persistence
-- `src/pages/api/bball/` — Basketball Data Platform game backend: `setup`, `roster`, `run/start`, `match/submit-and-fetch`, `match/resolve`
+- `src/pages/api/bball/` — Basketball Data Platform game backend: `setup`, `roster`, `run/start`, `match/submit-and-fetch`, `match/resolve`. Env var `BBALL_UNVERIFIED_POLICY` (`off` by default, `exclude`, `reject`) sets what happens to a round the server can't re-run: see `src/lib/bball/hardwood/unverifiedPolicy.ts`
 
 **Guest book**
 - `src/pages/api/guestbook/rubrics.ts` — GET: returns all rubrics with nested elements
