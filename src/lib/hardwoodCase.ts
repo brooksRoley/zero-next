@@ -44,10 +44,10 @@ export const LAYERS: Layer[] = [
 export type Measure = { label: string; file: string; raw: number; gzip: number; note: string }
 
 export const BUNDLE: Measure[] = [
-  { label: 'C++ engine', file: 'engine.wasm', raw: 240_950, gzip: 91_085, note: 'The whole simulation.' },
+  { label: 'C++ engine', file: 'engine.wasm', raw: 241_070, gzip: 91_095, note: 'The whole simulation.' },
   { label: 'Engine glue', file: 'engine.js', raw: 90_452, gzip: 24_282, note: 'Emscripten’s loader and the embind bindings.' },
-  { label: 'Game client', file: 'assets/index-xHCPSWqD.js', raw: 558_529, gzip: 190_123, note: 'Vue, PixiJS core and the game UI.' },
-  { label: 'WebGL renderer', file: 'assets/WebGLRenderer-CQlrYg12.js', raw: 72_238, gzip: 19_618, note: 'Split out: loaded only when PixiJS picks WebGL. The WebGPU and Canvas renderers are separate chunks too.' },
+  { label: 'Game client', file: 'assets/index-c6KWsI60.js', raw: 564_132, gzip: 191_768, note: 'Vue, PixiJS core and the game UI.' },
+  { label: 'WebGL renderer', file: 'assets/WebGLRenderer-B7ChZWcA.js', raw: 72_238, gzip: 19_618, note: 'Split out: loaded only when PixiJS picks WebGL. The WebGPU and Canvas renderers are separate chunks too.' },
 ]
 
 export const LAUNCHER_UPDATE = {
