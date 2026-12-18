@@ -2,6 +2,11 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { applyBballCors } from "src/lib/bballCors";
 import { lossDamage } from "src/lib/bballDamage";
+import { loadRoster } from "src/lib/bball/roster";
+import { isMissingColumn } from "src/lib/bball/pgErrors";
+import { serverRulesVersion } from "src/lib/bball/hardwood/rulesVersion";
+import { replayRound, OFFENSE_IDS, COVERAGE_IDS } from "src/lib/bball/hardwood/replay";
+import type { SanitizedBoard } from "src/lib/bball/validateBoard";
 
 const MAX_ROUNDS = 10; // mirrors economy.js MAX_ROUNDS
 
@@ -9,12 +14,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (applyBballCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).end();
 
-  const { run_id, round_number, result, margin, overtime } = (req.body ?? {}) as {
+  const { run_id, round_number, result, margin, overtime, rules_version, offense, coverage } = (req.body ?? {}) as {
     run_id?: unknown;
     round_number?: unknown;
     result?: unknown;
     margin?: unknown; // points the round was lost by (optional; older clients omit it)
     overtime?: unknown; // true when lost in sudden-death overtime
+    rules_version?: unknown; // the client's fight rules (BballTactics scripts/rulesVersion.mjs)
+    offense?: unknown; // the scheme calls the fight was played with
+    coverage?: unknown;
   };
   if (typeof run_id !== "string" || !Number.isInteger(round_number)) {
     return res.status(400).json({ error: "run_id and round_number required" });
@@ -24,19 +32,69 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // A round can only resolve if its board was actually submitted — resolve
-  // without a matchup is a forged result.
-  const boards = await sql`
-    SELECT id FROM bball_board_states
-    WHERE run_id = ${run_id} AND round_number = ${round_number}
-  `;
+  // without a matchup is a forged result. The row also holds the matchup the
+  // server served (opponent board + seed) once /api/bball/setup has added
+  // those columns.
+  let boards: Array<Record<string, unknown>>;
+  let hasFightColumns = true;
+  try {
+    boards = (await sql`
+      SELECT board_data, opponent_board, fight_seed FROM bball_board_states
+      WHERE run_id = ${run_id} AND round_number = ${round_number}
+    `) as Array<Record<string, unknown>>;
+  } catch (err) {
+    if (!isMissingColumn(err)) throw err;
+    hasFightColumns = false;
+    boards = (await sql`
+      SELECT id FROM bball_board_states
+      WHERE run_id = ${run_id} AND round_number = ${round_number}
+    `) as Array<Record<string, unknown>>;
+  }
   if (!boards.length) {
     return res.status(409).json({ error: "No board submitted for this round" });
+  }
+
+  // Re-run the round when we can: the stored boards and seed, the client's
+  // scheme calls, and the same rules (engine + fight setup) as the client.
+  // Then the server's result decides HP, not the client's report.
+  let official = { result, margin, overtime } as { result: "win" | "loss"; margin: unknown; overtime: unknown };
+  let verified = false;
+  const row = boards[0];
+  const seed = Number(row.fight_seed);
+  if (
+    hasFightColumns &&
+    Number.isInteger(seed) && seed > 0 &&
+    row.opponent_board && row.board_data &&
+    rules_version === serverRulesVersion() &&
+    typeof offense === "string" && OFFENSE_IDS.has(offense) &&
+    typeof coverage === "string" && COVERAGE_IDS.has(coverage)
+  ) {
+    try {
+      const replay = await replayRound({
+        homeBoard: row.board_data as SanitizedBoard,
+        opponentBoard: row.opponent_board as object,
+        offense,
+        coverage,
+        roster: await loadRoster(),
+        seed,
+      });
+      official = { result: replay.result, margin: replay.awayScore - replay.homeScore, overtime: replay.overtime };
+      verified = true;
+      if (replay.result !== result) {
+        console.warn("bball resolve: re-run disagreed with the reported result", {
+          run_id, round_number, reported: result, replay,
+        });
+      }
+    } catch (err) {
+      // A replay failure must not block the run: fall back to the report.
+      console.error("bball resolve: re-run failed; using the reported result", err);
+    }
   }
 
   // Atomic, round-bound update: the WHERE clause makes a stale or repeated
   // resolve (replay, double-report, race) a no-op instead of extra damage
   // or free round advancement.
-  const damage = result === "loss" ? lossDamage(margin, overtime) : 0;
+  const damage = official.result === "loss" ? lossDamage(official.margin, official.overtime) : 0;
   const rows = await sql`
     UPDATE bball_runs
     SET health = health - ${damage},
@@ -58,5 +116,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     current_round: number;
     status: string;
   };
-  res.status(200).json({ health, current_round, status });
+
+  // Record whether this round's result was checked, for anything that ranks runs.
+  if (hasFightColumns) {
+    await sql`
+      UPDATE bball_board_states SET result_verified = ${verified}
+      WHERE run_id = ${run_id} AND round_number = ${round_number}
+    `.catch((err: unknown) => {
+      if (!isMissingColumn(err)) throw err;
+    });
+  }
+
+  res.status(200).json({
+    health,
+    current_round,
+    status,
+    verified,
+    result: official.result,
+    ...(verified ? { margin: official.margin, overtime: official.overtime } : {}),
+  });
 }

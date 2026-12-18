@@ -15,6 +15,20 @@ const nextConfig = {
       { source: '/hardwood', destination: '/hardwood/index.html' },
     ]
   },
+  // The match routes re-run Hardwood rounds on the server: they read the
+  // vendored engine and rule files from disk (src/lib/bball/hardwood/), which
+  // serverless bundles only carry when they're listed here.
+  outputFileTracingIncludes: {
+    '/api/bball/match/resolve': [
+      './public/hardwood/engine.js',
+      './public/hardwood/engine.wasm',
+      './vendor/hardwood-rules/**',
+    ],
+    '/api/bball/match/submit-and-fetch': [
+      './public/hardwood/engine.wasm',
+      './vendor/hardwood-rules/**',
+    ],
+  },
   // Security headers (X-Frame-Options, X-Content-Type-Options, etc.) are
   // already set platform-side in vercel.json for every route — don't
   // duplicate them here.

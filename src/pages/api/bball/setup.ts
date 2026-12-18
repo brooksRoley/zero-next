@@ -63,6 +63,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ON bball_board_states (run_id, round_number)
   `;
 
+  // The matchup the server served for a round (ghost board + fight seed), so
+  // /match/resolve can re-run it, and whether the reported result was checked.
+  await sql`ALTER TABLE bball_board_states ADD COLUMN IF NOT EXISTS opponent_board JSONB`;
+  await sql`ALTER TABLE bball_board_states ADD COLUMN IF NOT EXISTS fight_seed BIGINT`;
+  await sql`ALTER TABLE bball_board_states ADD COLUMN IF NOT EXISTS result_verified BOOLEAN`;
+
   // Canonical game roster, regenerated from real NBA data by
   // /api/bball/admin/refresh-roster. Ids are ESPN athlete ids.
   await sql`
