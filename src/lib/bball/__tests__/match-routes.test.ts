@@ -240,7 +240,8 @@ describe("POST /api/bball/match/resolve", () => {
     const res = createRes();
     await handler(createReq("POST", { run_id: "r1", round_number: 1, result: "loss" }), res);
     expect(res._status).toBe(200);
-    expect(res._json).toEqual({ health: 80, current_round: 2, status: "active" });
+    // No stored matchup to re-run (pre-setup row): the reported result stands, flagged unverified.
+    expect(res._json).toEqual({ health: 80, current_round: 2, status: "active", verified: false, result: "loss" });
 
     const update = sqlCalls.find((c) => c.text.includes("UPDATE bball_runs"));
     // Damage is computed server-side from the whitelisted result…

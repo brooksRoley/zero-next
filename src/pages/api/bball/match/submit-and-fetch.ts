@@ -3,6 +3,9 @@ import { sql } from "src/lib/db";
 import { applyBballCors } from "src/lib/bballCors";
 import { loadRoster } from "src/lib/bball/roster";
 import { sanitizeBoard } from "src/lib/bball/validateBoard";
+import { randomInt } from "crypto";
+import { serverRulesVersion } from "src/lib/bball/hardwood/rulesVersion";
+import { isMissingColumn } from "src/lib/bball/pgErrors";
 
 const BOT_BOARD = {
   is_bot: true,
@@ -40,22 +43,49 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const check = sanitizeBoard(board_data, round_number as number, await loadRoster());
   if (!check.ok) return res.status(400).json({ error: check.error });
 
-  // Upsert: re-locking the same round replaces the board instead of stacking
-  // duplicate rows (unique index created in /api/bball/setup).
-  await sql`
-    INSERT INTO bball_board_states (run_id, round_number, board_data)
-    VALUES (${run_id}, ${round_number}, ${JSON.stringify(check.board)})
-    ON CONFLICT (run_id, round_number)
-    DO UPDATE SET board_data = EXCLUDED.board_data
-  `;
-
   // Fetch a random opponent from the same round (excluding this run)
   const rows = await sql`
     SELECT board_data FROM bball_board_states
     WHERE round_number = ${round_number} AND run_id != ${run_id}
     ORDER BY RANDOM() LIMIT 1
   `;
-
   const opponent_board = rows.length > 0 ? rows[0].board_data : BOT_BOARD;
-  res.status(200).json({ opponent_board });
+
+  // The server issues the fight's seed and remembers which ghost it served,
+  // so /match/resolve can re-run the exact round instead of trusting the
+  // client's result. 1..2^32-1: 0 means "unpredictable" to the engine.
+  const seed = randomInt(1, 2 ** 32);
+  const boardJson = JSON.stringify(check.board);
+  const opponentJson = JSON.stringify(opponent_board);
+
+  // Upsert: re-locking the same round replaces the board (and the matchup)
+  // instead of stacking duplicate rows (unique index created in /api/bball/setup).
+  let verifiable = true;
+  try {
+    await sql`
+      INSERT INTO bball_board_states (run_id, round_number, board_data, opponent_board, fight_seed)
+      VALUES (${run_id}, ${round_number}, ${boardJson}, ${opponentJson}, ${seed})
+      ON CONFLICT (run_id, round_number)
+      DO UPDATE SET board_data = EXCLUDED.board_data,
+                    opponent_board = EXCLUDED.opponent_board,
+                    fight_seed = EXCLUDED.fight_seed
+    `;
+  } catch (err) {
+    // Before setup adds the fight columns: store the board as before. The
+    // round can't be verified, so don't hand out a seed that means nothing.
+    if (!isMissingColumn(err)) throw err;
+    verifiable = false;
+    await sql`
+      INSERT INTO bball_board_states (run_id, round_number, board_data)
+      VALUES (${run_id}, ${round_number}, ${boardJson})
+      ON CONFLICT (run_id, round_number)
+      DO UPDATE SET board_data = EXCLUDED.board_data
+    `;
+  }
+
+  res.status(200).json(
+    verifiable
+      ? { opponent_board, seed, rules_version: serverRulesVersion() }
+      : { opponent_board }
+  );
 }

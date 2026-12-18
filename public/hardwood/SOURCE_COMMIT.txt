@@ -14,27 +14,32 @@ without also bumping this file, so KEEP THIS FILE HONEST AND CURRENT.
 
 CURRENTLY-DEPLOYED BUNDLE
 -------------------------
-Rebuilt 2026-11-04 (zero-next branch games/hardwood-vendor-2026-11-04).
+Rebuilt 2026-12-18 (zero-next branch bball/verify-fights).
 
-BballTactics source: 74461745756b010e29b42bd447327be905d0e7e4 (main: "Merge
-pull request #18 from brooksRoley/docs/autobattler-naming").
+BballTactics source: e3fe8f138b27cb031acf7345e3ff304d213f0ba5 (branch
+game/fight-setup-module, BballTactics PR #22, on top of main 19f2962 = PR #21).
+Re-point this at #22's merge commit when it lands: same tree, same build.
 
-What changed for players (BballTactics #15-#18 over e0813b4): on a phone,
-selling a player takes a second tap and shows the price; the round result
-says why you won or lost; a loss costs 8-20 HP by margin instead of a flat 20
-(overtime losses cost 8); coverage is called once per round, after you see
-the other team, with a preview; rounds run 20 s of planning and 50 s of sim.
-#18 is comments and docs only.
+What changed for players (BballTactics #21-#22 over 7446174): fights are
+seeded and end on a sim-tick count, so a round replays exactly; a short
+hit-stop on every basket; passes go to the most open man; the corner three is
+shorter and an open catch beyond the arc can be shot at once; each fight runs
+on a fresh engine. The client now reports its rules version and scheme calls,
+and the server re-runs the round (src/lib/bball/hardwood/) to decide HP.
+
+Rules version baked into the client: hw1-25182e8a4c1e40ae. The server's copy
+of the rules (vendor/hardwood-rules/, vendored from the same commit)
+must hash the same; src/lib/bball/hardwood/__tests__/verification.test.ts checks it.
 
 Build: npm run build:hardwood (VITE_API_BASE='' vite build --base=/hardwood/
 --outDir dist-hardwood)
-Copied: index.html and all nine files in assets/ (previous nine asset files
-removed). engine.js, engine.wasm and engine_roster.json were byte-identical
-and are unchanged. Every copied file verified with cmp against the build.
+Copied: index.html, engine.js, engine.wasm and all nine files in assets/
+(previous nine asset files removed). engine_roster.json byte-identical and
+unchanged. Every copied file verified with cmp against the build.
 src/lib/hardwoodCase.ts BUNDLE updated to the new file names and sizes
-(gzip -9, which reproduces the unchanged engine.wasm and engine.js figures).
+(gzip -9).
 
-PREVIOUS BUNDLE: 2026-11-03, BballTactics e0813b4 (zero-next branch feat/hardwood-events-vendor). Before that: 2026-10-23, dd0004b (games/hardwood-open-gym). Before that: 2026-10-22, 54a1fce (PR #73). Before that: 2026-10-21, 7e6fbd5 (PR #70).
+PREVIOUS BUNDLE: 2026-11-04, BballTactics 7446174 (zero-next branch games/hardwood-vendor-2026-11-04). Before that: 2026-11-03, e0813b4 (feat/hardwood-events-vendor). Before that: 2026-10-23, dd0004b (games/hardwood-open-gym). Before that: 2026-10-22, 54a1fce (PR #73). Before that: 2026-10-21, 7e6fbd5 (PR #70).
 
 PROVENANCE VERIFIED 2026-10-20
   Before changing anything, BballTactics b75f7f0 was built unmodified with the
