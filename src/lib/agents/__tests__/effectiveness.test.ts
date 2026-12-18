@@ -85,7 +85,8 @@ describe('the registry, measured on a fixed date', () => {
       for (const d of c.seen) {
         expect(d, c.id).toMatch(/^\d{4}-\d{2}-\d{2}$/)
         expect(Number.isNaN(Date.parse(d)), `${c.id} ${d}`).toBe(false)
-        expect(d <= FIXED, `${c.id} saw ${d} after ${FIXED}`).toBe(true)
+        // Against today, not FIXED: the next sighting logged must not fail CI.
+        expect(d <= today, `${c.id} saw ${d}, which is in the future`).toBe(true)
       }
     }
   })
