@@ -16,9 +16,9 @@ CURRENTLY-DEPLOYED BUNDLE
 -------------------------
 Rebuilt 2026-12-18 (zero-next branch bball/verify-fights).
 
-BballTactics source: e3fe8f138b27cb031acf7345e3ff304d213f0ba5 (branch
-game/fight-setup-module, BballTactics PR #22, on top of main 19f2962 = PR #21).
-Re-point this at #22's merge commit when it lands: same tree, same build.
+BballTactics source: 565658239abf9e361951968ae22e0878fc1022af (main: "Merge
+pull request #22 from brooksRoley/game/fight-setup-module"). Built from the
+PR head e3fe8f1; the merge commit has the identical tree (git diff empty).
 
 What changed for players (BballTactics #21-#22 over 7446174): fights are
 seeded and end on a sim-tick count, so a round replays exactly; a short
