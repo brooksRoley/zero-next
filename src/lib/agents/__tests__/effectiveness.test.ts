@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { describe, expect, it } from 'vitest'
-import { measure, report, type FailureClass } from '../effectiveness'
+import { measure, report, type FailureClass, type GuardKind, type Verdict } from '../effectiveness'
 
 // Is each guard working? A class seen again after its guard shipped is a
 // leak. The loop adds guards on evidence; this holds it to removing or
@@ -61,5 +61,44 @@ describe('the registry', () => {
     const out = report(registry.classes, today).split('\n')
     expect(out).toHaveLength(registry.classes.length + 1)
     expect(out.at(-1)).toMatch(/^Guards: \d+ holding/)
+  })
+})
+
+// Real data, fixed date: the same measure() the retro uses, run on the actual
+// registry so a bad entry fails here instead of silently reading as "holding".
+describe('the registry, measured on a fixed date', () => {
+  const FIXED = '2026-12-16'
+  const KINDS: GuardKind[] = ['test', 'ci', 'rule', 'pending']
+  const VERDICTS: Verdict[] = ['holding', 'leaked', 'revised', 'rule-leaked', 'pending']
+
+  it('uses only known guard kinds and gives every class an allowed verdict', () => {
+    for (const c of registry.classes) {
+      expect(KINDS, `${c.id} guard kind "${c.guard.kind}"`).toContain(c.guard.kind)
+      expect(VERDICTS, c.id).toContain(measure(c, FIXED).verdict)
+    }
+  })
+
+  // Not "guard after first sighting": money-ask's guard (10-23) predates its
+  // only sighting (11-04), which is exactly a leak that was then revised.
+  it('keeps every sighting a real date that is not in the future', () => {
+    for (const c of registry.classes) {
+      for (const d of c.seen) {
+        expect(d, c.id).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+        expect(Number.isNaN(Date.parse(d)), `${c.id} ${d}`).toBe(false)
+        // Against today, not FIXED: the next sighting logged must not fail CI.
+        expect(d <= today, `${c.id} saw ${d}, which is in the future`).toBe(true)
+      }
+    }
+  })
+
+  it('has no test or CI guard leaking without a revision', () => {
+    const verdicts = Object.fromEntries(registry.classes.map((c) => [c.id, measure(c, FIXED).verdict]))
+    expect(Object.entries(verdicts).filter(([, v]) => v === 'leaked')).toEqual([])
+  })
+
+  it('reports a verdict for every class on the fixed date', () => {
+    const lines = report(registry.classes, FIXED).split('\n')
+    expect(lines).toHaveLength(registry.classes.length + 1)
+    for (const c of registry.classes) expect(lines.some((l) => l.startsWith(c.id)), c.id).toBe(true)
   })
 })
