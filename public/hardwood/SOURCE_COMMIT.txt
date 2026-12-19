@@ -14,30 +14,29 @@ without also bumping this file, so KEEP THIS FILE HONEST AND CURRENT.
 
 CURRENTLY-DEPLOYED BUNDLE
 -------------------------
-Rebuilt 2026-12-18 (zero-next branch games/hardwood-vendor-2026-12-18).
+Rebuilt 2026-12-19 (zero-next branch games/hardwood-vendor-2026-12-19).
 
-BballTactics source: 9d293c84a0dc974377b092fd35135eec624c9f10 (main, after PRs
-#25, #23 and #24; shared-core b0f0c1d). Built from those PRs merged locally; the
-merge commit has the identical tree, ff4ff16326f61ded2a75e0d4f0a4648222fb2e9d.
+BballTactics source: b26045d5af977e94617f2506d126153d0c76f03d (main, after PRs
+#26, #27 and #20; shared-core b0f0c1d).
 
-What changed for players (BballTactics #19, #24, #25 over 5656582):
-Shootaround, a no-stakes sandbox court, from Open Gym; baskets on the JS backup
-sim are credited to the player who scored. The engine no longer carries state
-from one fight to the next; fights on a fresh engine, which is how the game
-runs them, play out exactly as before.
+What changed for players (BballTactics #26 and #27 over 9d293c8), all in Full
+Court: a rhythm meter that drives original music and the floor; shots, passes
+and abilities pressed up to 100 ms early now count; a camera that leans in on
+big shots; signatures light the court and change the music. Full Court's own
+rules are now version 2. #20 is tests only.
 
-Rules version baked into the client: hw1-4238727d883d5a7e. The server's copy
-of the rules (vendor/hardwood-rules/, checked against the same build)
-must hash the same; src/lib/bball/hardwood/__tests__/verification.test.ts checks it.
+Rules version baked into the client: hw1-4238727d883d5a7e, unchanged. The
+server's copy (vendor/hardwood-rules/) is byte-identical to this source and
+was not touched; src/lib/bball/hardwood/__tests__/verification.test.ts checks it.
 
 Build: npm run build:hardwood (VITE_API_BASE='' vite build --base=/hardwood/
---outDir dist-hardwood)
-Copied: index.html, engine.js, engine.wasm, engine_roster.json and all nine
-files in assets/ (previous nine asset files removed), verified with diff -r
-against the build. src/lib/hardwoodCase.ts BUNDLE updated to the new file names
-and sizes (gzip -9).
+--outDir dist-hardwood --emptyOutDir)
+Copied: index.html and all nine files in assets/ (previous nine asset files
+removed). engine.js, engine.wasm and engine_roster.json were byte-identical and
+are unchanged. Verified with diff -r against the build. src/lib/hardwoodCase.ts
+BUNDLE updated to the new file names and sizes (gzip -9).
 
-PREVIOUS BUNDLE: 2026-12-18, BballTactics 5656582 (PR #128, branch bball/verify-fights). Before that: 2026-11-04, BballTactics 7446174 (zero-next branch games/hardwood-vendor-2026-11-04). Before that: 2026-11-03, e0813b4 (feat/hardwood-events-vendor). Before that: 2026-10-23, dd0004b (games/hardwood-open-gym). Before that: 2026-10-22, 54a1fce (PR #73). Before that: 2026-10-21, 7e6fbd5 (PR #70).
+PREVIOUS BUNDLE: 2026-12-18, BballTactics 9d293c8 (PR #130, branch games/hardwood-vendor-2026-12-18). Before that: 2026-12-18, BballTactics 5656582 (PR #128, branch bball/verify-fights). Before that: 2026-11-04, BballTactics 7446174 (zero-next branch games/hardwood-vendor-2026-11-04). Before that: 2026-11-03, e0813b4 (feat/hardwood-events-vendor). Before that: 2026-10-23, dd0004b (games/hardwood-open-gym). Before that: 2026-10-22, 54a1fce (PR #73). Before that: 2026-10-21, 7e6fbd5 (PR #70).
 
 PROVENANCE VERIFIED 2026-10-20
   Before changing anything, BballTactics b75f7f0 was built unmodified with the
