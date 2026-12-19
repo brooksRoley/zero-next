@@ -14,6 +14,7 @@ import {
   TOP,
   zoneAt,
   ZONES,
+  worstContrast,
 } from 'src/lib/deepDive'
 import { railFraction } from 'src/components/DepthGauge'
 
@@ -25,12 +26,14 @@ describe('copy stays readable over the world', () => {
     for (const zone of ZONES) {
       it(`${zone.name} by ${night ? 'night' : 'day'} meets 4.5:1 across its reach`, () => {
         const tone = toneFor(zone, night)
-        let worst = Infinity
-        for (let z = zone.altitude - TEXT_REACH; z <= zone.altitude + TEXT_REACH; z += 0.01) {
-          const bg = colorAt(z, night)
-          for (const c of [tone.fg, tone.body, tone.muted]) worst = Math.min(worst, contrast(hexToRgb(c), bg))
-        }
-        expect(worst).toBeGreaterThanOrEqual(4.5)
+        const { ratio, at } = worstContrast(
+          [tone.fg, tone.body, tone.muted].map(hexToRgb),
+          (z) => colorAt(z, night),
+          zone.altitude - TEXT_REACH,
+          zone.altitude + TEXT_REACH,
+          0.01,
+        )
+        expect(ratio, `worst at altitude ${at.toFixed(2)}`).toBeGreaterThanOrEqual(4.5)
       })
     }
   }
