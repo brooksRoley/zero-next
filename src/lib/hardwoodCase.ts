@@ -40,14 +40,14 @@ export const LAYERS: Layer[] = [
   },
 ]
 
-/** Bytes, raw and gzipped (gzip -9), measured from public/hardwood/ on 2026-11-04 (BballTactics e0813b4). */
+/** Bytes, raw and gzipped (gzip -9), measured from public/hardwood/ on 2026-12-19 (BballTactics b26045d). */
 export type Measure = { label: string; file: string; raw: number; gzip: number; note: string }
 
 export const BUNDLE: Measure[] = [
   { label: 'C++ engine', file: 'engine.wasm', raw: 241_070, gzip: 91_095, note: 'The whole simulation.' },
   { label: 'Engine glue', file: 'engine.js', raw: 90_452, gzip: 24_282, note: 'Emscripten’s loader and the embind bindings.' },
-  { label: 'Game client', file: 'assets/index-c6KWsI60.js', raw: 564_132, gzip: 191_768, note: 'Vue, PixiJS core and the game UI.' },
-  { label: 'WebGL renderer', file: 'assets/WebGLRenderer-B7ChZWcA.js', raw: 72_238, gzip: 19_618, note: 'Split out: loaded only when PixiJS picks WebGL. The WebGPU and Canvas renderers are separate chunks too.' },
+  { label: 'Game client', file: 'assets/index-IQKcP2LU.js', raw: 583_581, gzip: 198_525, note: 'Vue, PixiJS core and the game UI.' },
+  { label: 'WebGL renderer', file: 'assets/WebGLRenderer-pLq7bsRf.js', raw: 72_238, gzip: 19_619, note: 'Split out: loaded only when PixiJS picks WebGL. The WebGPU and Canvas renderers are separate chunks too.' },
 ]
 
 export const LAUNCHER_UPDATE = {
