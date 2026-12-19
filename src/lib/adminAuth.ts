@@ -8,7 +8,7 @@ import { safeEqual } from "src/lib/safeEqual";
 // the secret itself isn't configured.
 
 // For endpoints that accept either Vercel Cron (CRON_SECRET) or a manual
-// x-admin-key call: ingest, settle.
+// x-admin-key call: ingest, simulate, settle.
 export function isAuthorizedAdminRequest(req: NextApiRequest): boolean {
   const cronSecret = process.env.CRON_SECRET;
   const isVercelCron = !!cronSecret && safeEqual(req.headers.authorization, `Bearer ${cronSecret}`);
@@ -16,7 +16,7 @@ export function isAuthorizedAdminRequest(req: NextApiRequest): boolean {
   return isVercelCron || isValidAdminKey(req);
 }
 
-// For endpoints that accept only a manual x-admin-key call: simulate, setup.
+// For endpoints that accept only a manual x-admin-key call, such as setup.
 export function isValidAdminKey(req: NextApiRequest): boolean {
   const adminKey = process.env.ADMIN_KEY;
   return !!adminKey && safeEqual(req.headers["x-admin-key"], adminKey);
