@@ -1,5 +1,6 @@
 // @ts-check
 import Head from 'next/head'
+import { SITE_ORIGIN } from 'src/lib/routes'
 import Link from 'next/link'
 import Reveal from 'src/components/Reveal'
 import ShootingDrill from 'src/components/basketball-platform/ShootingDrill'
@@ -26,7 +27,7 @@ export default function BasketballPlatformPage() {
         <meta name="description" content="A unified basketball analytics system: Python data pipeline, C++ WASM simulation engine, Vue 3 auto-battler game, and native SwiftUI iOS app." />
         <meta property="og:title" content="Basketball Data Platform | Brooks Roley" key="og:title" />
         <meta property="og:description" content="Real-time NBA analytics, physics-based simulation, and interactive game experiences — built across Python, C++, Vue 3, and SwiftUI." key="og:description" />
-        <meta property="og:image" content="/BRBaller.png" key="og:image" />
+        <meta property="og:image" content={`${SITE_ORIGIN}/BRBaller.png`} key="og:image" />
       </Head>
 
       <style>{`
