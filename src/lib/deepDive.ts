@@ -9,7 +9,7 @@
 // the viewport when that zone is centred on screen.
 import type { RGB } from 'src/lib/contrast'
 
-export type ZoneId = 'space' | 'clouds' | 'surface' | 'sunlit' | 'twilight' | 'midnight' | 'abyss'
+export type ZoneId = 'orbit' | 'space' | 'clouds' | 'surface' | 'sunlit' | 'twilight' | 'midnight' | 'abyss'
 
 export type Zone = {
   id: ZoneId
@@ -23,6 +23,7 @@ export type Zone = {
 // Top to bottom, in page order. The surface sits a little above 0 so the
 // hero reads in the sky with the waves beneath it.
 export const ZONES: readonly Zone[] = [
+  { id: 'orbit', name: 'Low orbit', altitude: 3.6, dayText: 'light' },
   { id: 'space', name: 'Space', altitude: 2.6, dayText: 'light' },
   { id: 'clouds', name: 'Cloud layer', altitude: 1.3, dayText: 'ink' },
   { id: 'surface', name: 'Surface', altitude: 0.22, dayText: 'ink' },
@@ -135,7 +136,8 @@ export function zoneAt(altitude: number): Zone {
 
 // Altitude (screens) → metres. Zone centres sit in the middle of the real
 // ocean zones (sunlit 0–200 m, twilight 200–1,000 m, midnight 1,000–4,000 m,
-// abyss 4,000–6,000 m); cloud near 2 km; space at the Kármán line, 100 km.
+// abyss 4,000–6,000 m); cloud near 2 km; space at the Kármán line, 100 km;
+// low orbit, where the equations are, at the space station's 400 km.
 const GAUGE: [number, number][] = [
   [3.4, 400_000],
   [2.6, 100_000],
@@ -207,6 +209,12 @@ export function seeded(seed: number): () => number {
 export const SURFACE_LINE = 'Still finding out how deep this goes, and how high.'
 
 export const COPY = {
+  orbit: {
+    heading: 'In orbit, the math keeps moving',
+    body:
+      'Eight equations, each fed a clock: lines weave, petals bloom and fractals swirl. ' +
+      'The names and formulas sit under each one.',
+  },
   clouds: {
     heading: 'Up here, I make games',
     body:

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import DeepDiveField from 'src/components/DeepDiveField'
 import DepthGauge, { type DepthGaugeHandle } from 'src/components/DepthGauge'
+import EquationSky from 'src/components/EquationSky'
 import { altitudeAt, COPY, SURFACE_LINE, toneFor, zoneAt, ZONES, type ZoneId } from 'src/lib/deepDive'
 import { prefersReducedMotion } from 'src/lib/motion'
 import { WORK_THESIS } from 'src/lib/narrative'
@@ -24,7 +25,8 @@ import { route, SITE_ORIGIN, type RouteKey } from 'src/lib/routes'
 // row of links, so a recruiter has everything in the first screen. Scroll down
 // and the camera sinks through the sea's light zones (selected work, the ten
 // years, what he is building lately) to the floor (contact). Scroll up and it
-// rises through cloud (games) to space. The model lives in src/lib/deepDive.ts;
+// rises through cloud (games) to space, and on to low orbit, where eight
+// animated equations run (EquationSky). The model lives in src/lib/deepDive.ts;
 // the world is drawn by DeepDiveField and navigated with DepthGauge.
 //
 // The sky is added after hydration, above the surface, with the scroll moved
@@ -189,7 +191,10 @@ export default function Home() {
   const getAltitude = useCallback(() => altitude.current, [])
 
   const jump = useCallback((id: ZoneId) => {
-    sections.current[id]?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })
+    const el = sections.current[id]
+    // A zone taller than the screen (low orbit on a phone) lands at its top, so its heading shows.
+    const block = el && el.offsetHeight > window.innerHeight ? 'start' : 'center'
+    el?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block })
   }, [])
 
   const toggle = () => {
@@ -241,7 +246,20 @@ export default function Home() {
 
       {skyOpen && (
         <>
+          <Zone night={night} register={register} id="orbit" label="Animated equations">
+            <p className={zoneTag}>400 km up · low orbit</p>
+            <h2 className={heading}>{COPY.orbit.heading}</h2>
+            <p className="mt-5 text-[15px] leading-7">{COPY.orbit.body}</p>
+            <EquationSky />
+            <button type="button" onClick={() => jump('surface')} className={`${cueClass} mt-10`}>
+              <span aria-hidden>↓</span> back down to the water
+            </button>
+          </Zone>
+
           <Zone night={night} register={register} id="space" label="Space">
+            <button type="button" onClick={() => jump('orbit')} className={`${cueClass} mb-10`}>
+              <span aria-hidden>↑</span> on up into orbit
+            </button>
             <p className={zoneTag}>100 km up</p>
             <h2 className={heading}>{COPY.space.heading}</h2>
             <p className="mt-5 text-[15px] leading-7">{COPY.space.body}</p>

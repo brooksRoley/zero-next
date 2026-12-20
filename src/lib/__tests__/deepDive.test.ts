@@ -8,6 +8,7 @@ import {
   metresAt,
   readout,
   scenery,
+  SKY_ZONES,
   TEXT_REACH,
   TONES,
   toneFor,
@@ -91,12 +92,14 @@ describe('scroll to altitude', () => {
     const mid = altitudeAt((centers[3] + centers[4]) / 2, centers, h)
     expect(mid).toBeCloseTo((ZONES[3].altitude + ZONES[4].altitude) / 2)
     expect(altitudeAt(centers[0] - h, centers, h)).toBeCloseTo(TOP + 1)
-    expect(altitudeAt(centers[6] + h, centers, h)).toBeCloseTo(BOTTOM - 1)
+    expect(altitudeAt(centers[centers.length - 1] + h, centers, h)).toBeCloseTo(BOTTOM - 1)
   })
 
   it('before the sky mounts, the first section measured is the surface', () => {
-    const surfaceDown = centers.slice(2).map((c) => c - 2 * h)
-    expect(altitudeAt(surfaceDown[0], surfaceDown, h)).toBeCloseTo(ZONES[2].altitude)
+    const sky = SKY_ZONES.length
+    const surfaceDown = centers.slice(sky).map((c) => c - sky * h)
+    expect(ZONES[sky].id).toBe('surface')
+    expect(altitudeAt(surfaceDown[0], surfaceDown, h)).toBeCloseTo(ZONES[sky].altitude)
   })
 })
 
@@ -109,10 +112,11 @@ describe('the depth gauge', () => {
     expect(readout(-4)).toBe('5.0 km deep')
     expect(readout(1.3)).toBe('2.0 km up')
     expect(readout(2.6)).toBe('100 km up')
+    expect(readout(3.6)).toBe('400 km up')
   })
 
   it('moves monotonically with altitude', () => {
-    for (let z = -5; z < 3.4; z += 0.05) expect(metresAt(z + 0.05)).toBeGreaterThanOrEqual(metresAt(z))
+    for (let z = -5; z < 3.8; z += 0.05) expect(metresAt(z + 0.05)).toBeGreaterThanOrEqual(metresAt(z))
   })
 
   it('puts the top zone at the top of the rail and the floor at the bottom', () => {
