@@ -86,3 +86,53 @@ export function sanitizePlayerFields(
   }
   return out
 }
+
+// The Daily Challenge streak is one JSON object per player. It is rebuilt field
+// by field, never stored as sent: a client could otherwise park any JSON, of any
+// size, in players.daily_challenge. Same threat model as above — the values are
+// bragging rights, not facts.
+export const DAILY_HISTORY_MAX_DAYS = 400
+const DAILY_COUNT_MAX = 100_000
+const STAMP_RE = /^\d{4}-\d{2}-\d{2}$/
+
+function boundedInt(value: unknown, min: number, max: number): number | null {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, Math.round(value)))
+    : null
+}
+
+export function sanitizeDailyChallenge(input: unknown): Record<string, unknown> | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null
+  const d = input as Record<string, unknown>
+  const last = typeof d.lastCompletedDate === 'string' && STAMP_RE.test(d.lastCompletedDate) ? d.lastCompletedDate : null
+
+  const history: Record<string, unknown> = {}
+  const rawHistory =
+    d.history && typeof d.history === 'object' && !Array.isArray(d.history)
+      ? (d.history as Record<string, unknown>)
+      : {}
+  const stamps = Object.keys(rawHistory)
+    .filter((k) => STAMP_RE.test(k))
+    .sort()
+    .slice(-DAILY_HISTORY_MAX_DAYS)
+  for (const stamp of stamps) {
+    const r = rawHistory[stamp]
+    if (!r || typeof r !== 'object' || Array.isArray(r)) continue
+    const rec = r as Record<string, unknown>
+    history[stamp] = {
+      puzzleId: typeof rec.puzzleId === 'string' ? rec.puzzleId.slice(0, 64) : null,
+      attempts: boundedInt(rec.attempts, 0, 1000) ?? 0,
+      usedHint: rec.usedHint === true,
+      solveTimeMs: boundedInt(rec.solveTimeMs, 0, 86_400_000),
+      completedAt: boundedInt(rec.completedAt, 0, 8.64e15) ?? 0,
+    }
+  }
+
+  return {
+    streak: boundedInt(d.streak, 0, DAILY_COUNT_MAX) ?? 0,
+    bestStreak: boundedInt(d.bestStreak, 0, DAILY_COUNT_MAX) ?? 0,
+    lastCompletedDate: last,
+    totalCompleted: boundedInt(d.totalCompleted, 0, DAILY_COUNT_MAX) ?? 0,
+    history,
+  }
+}
