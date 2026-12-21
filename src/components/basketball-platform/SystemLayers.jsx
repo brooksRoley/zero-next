@@ -86,7 +86,7 @@ export const SYSTEM_LAYERS = [
       'UIViewRepresentable bridge for precise tap-coordinate capture on tactics board',
       'Client-side aggregation of per-game stats into season averages with sample-size filtering',
     ],
-    repo: 'https://github.com/brooksroley/BasketballTactics',
+    repo: 'https://github.com/brooksRoley/NBASwiftTactics',
   },
 ]
 
