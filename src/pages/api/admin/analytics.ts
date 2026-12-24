@@ -7,6 +7,7 @@ import { computeCalibration, median } from "src/lib/pente/puzzleCalibration";
 import { STARTING_ELO } from "src/lib/pente/elo";
 import { ensureEventsSchema } from "src/lib/eventsSchema";
 import { readVisitorStats, type VisitorStats } from "src/lib/visitorStats";
+import { sendApiError } from "src/lib/apiError";
 
 // The /admin/analytics page is gated by src/proxy.ts via the
 // tracker_session cookie, so browser requests are checked against that same
@@ -370,8 +371,6 @@ export default async function handler(
       _meta: { windowDays: 30 },
     });
   } catch (e: unknown) {
-    return res
-      .status(503)
-      .json({ error: e instanceof Error ? e.message : "Unknown error" });
+    return sendApiError(res, 503, e, "admin/analytics");
   }
 }

@@ -11,6 +11,7 @@ import { cached } from "src/lib/nba/cache";
 import { currentNbaSeason } from "src/lib/nba/season";
 import { TEAMS_BY_ID } from "src/lib/nba/teams-static";
 import { normalizeConference } from "./teams/index";
+import { sendApiError } from "src/lib/apiError";
 
 async function fetchStandingsRows() {
   const season = currentNbaSeason();
@@ -79,7 +80,6 @@ export default async function handler(
     res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=60");
     res.status(200).json({ data: ranked, _meta: { endpoint: "standings" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/standings");
   }
 }

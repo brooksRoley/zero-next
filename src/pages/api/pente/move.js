@@ -3,6 +3,7 @@ import { supabase } from 'src/lib/supabase'
 import { applyMove } from 'src/lib/pente/gameLogic'
 import { BLACK, WHITE } from 'src/lib/pente/constants'
 import { createRateLimiter } from 'src/lib/rate-limit'
+import { sendApiError } from 'src/lib/apiError'
 
 const limiter = createRateLimiter(30, 60 * 1000) // 30 writes per minute per IP
 
@@ -69,7 +70,7 @@ export default async function handler(req, res) {
     .update(update)
     .eq('id', gameId)
 
-  if (updateErr) return res.status(500).json({ error: updateErr.message })
+  if (updateErr) return sendApiError(res, 500, updateErr, "pente/move")
 
   // Record move in audit log
   await supabase.from('moves').insert({

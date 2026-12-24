@@ -2,6 +2,7 @@
 import { supabase } from 'src/lib/supabase'
 import { createEmptyBoard } from 'src/lib/pente/gameLogic'
 import { createRateLimiter } from 'src/lib/rate-limit'
+import { sendApiError } from 'src/lib/apiError'
 
 const limiter = createRateLimiter(30, 60 * 1000) // 30 writes per minute per IP
 
@@ -32,6 +33,6 @@ export default async function handler(req, res) {
     .select('id')
     .single()
 
-  if (error) return res.status(500).json({ error: error.message })
+  if (error) return sendApiError(res, 500, error, "pente/create")
   return res.status(200).json({ gameId: data.id })
 }

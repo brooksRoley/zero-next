@@ -6,6 +6,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { cached } from "src/lib/nba/cache";
 import { TEAMS_BY_ID } from "src/lib/nba/teams-static";
+import { sendApiError } from "src/lib/apiError";
 
 /** ESPN writes "Eastern Conference"; the old source wrote "East". */
 export function normalizeConference(value: unknown): string {
@@ -48,7 +49,6 @@ export default async function handler(
     const data = await getTeams();
     res.status(200).json({ data, _meta: { count: data.length, endpoint: "teams" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/teams/index");
   }
 }

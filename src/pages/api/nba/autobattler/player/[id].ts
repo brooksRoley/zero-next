@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { isMissingTable } from "src/lib/nba/pgErrors";
+import { sendApiError } from "src/lib/apiError";
 
 // The tft_coefficients / tft_predictions table names predate the autobattler rename; kept to avoid migrating production data.
 
@@ -54,8 +55,6 @@ export default async function handler(
     if (isMissingTable(e)) {
       return res.status(503).json({ error: "autobattler tables not yet provisioned" });
     }
-    return res
-      .status(503)
-      .json({ error: e instanceof Error ? e.message : "Unknown error" });
+    return sendApiError(res, 503, e, "nba/autobattler/player");
   }
 }

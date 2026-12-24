@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { getTodayPredictions } from "src/lib/nba/db/readers";
 import { logPredictionServed } from "src/lib/nba/db/writers";
+import { sendApiError } from "src/lib/apiError";
 
 type ServedRow = {
   event_id?: string | null;
@@ -41,6 +42,6 @@ export default async function handler(_req: NextApiRequest, res: NextApiResponse
 
     res.status(200).json({ data: predictions, _meta: { endpoint: "predictions/today" } });
   } catch (e: unknown) {
-    res.status(503).json({ error: e instanceof Error ? e.message : "Unknown error" });
+    sendApiError(res, 503, e, "nba/predictions/today");
   }
 }

@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import Stripe from "stripe";
 import { sql } from "src/lib/db";
+import { sendApiError } from "src/lib/apiError";
 
 export const config = {
   api: {
@@ -44,8 +45,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Invalid signature";
-    return res.status(400).json({ error: `Webhook verification failed: ${message}` });
+    return sendApiError(res, 400, err, "consulting/webhook", "Webhook verification failed");
   }
 
   if (event.type === "checkout.session.completed") {

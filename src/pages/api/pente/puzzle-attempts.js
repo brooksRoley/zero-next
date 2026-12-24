@@ -2,6 +2,7 @@
 import { supabase } from 'src/lib/supabase'
 import { calculateEloChange, MIN_ELO, MAX_ELO } from 'src/lib/pente/elo'
 import { createRateLimiter } from 'src/lib/rate-limit'
+import { sendApiError } from 'src/lib/apiError'
 
 // Slow K-factor for puzzle-side rating so a single attempt barely nudges it;
 // ratings converge over many attempts rather than swinging on one solve.
@@ -53,7 +54,7 @@ export default async function handler(req, res) {
     .select()
     .single()
 
-  if (error) return res.status(500).json({ error: error.message })
+  if (error) return sendApiError(res, 500, error, "pente/puzzle-attempts")
 
   if (puzzle_id) {
     const { data: cur } = await supabase

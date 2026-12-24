@@ -15,6 +15,7 @@ import { cached } from "src/lib/nba/cache";
 import { currentNbaSeason } from "src/lib/nba/season";
 import { getTeams } from "../../teams/index";
 import { getStandingsRows } from "../../standings";
+import { sendApiError } from "src/lib/apiError";
 
 const round1 = (v: unknown) => Math.round((Number(v) || 0) * 10) / 10;
 
@@ -89,7 +90,6 @@ export default async function handler(
     if (!data) return res.status(404).json({ error: "Team not found" });
     res.status(200).json({ data, _meta: { endpoint: "team_dashboard", team_id: teamId } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/analytics/team/[id]");
   }
 }

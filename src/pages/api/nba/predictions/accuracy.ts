@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { computeAccuracy, evaluateCover, type PredictionRecord } from "src/lib/nba/predictions/accuracy";
 import { getPredictionAccuracyByMonth } from "src/lib/nba/db/readers";
+import { sendApiError } from "src/lib/apiError";
 
 const ROLLING_WINDOW = 10;
 
@@ -173,6 +174,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
       return;
     }
-    res.status(503).json({ error: e instanceof Error ? e.message : "Unknown error" });
+    sendApiError(res, 503, e, "nba/predictions/accuracy");
   }
 }
