@@ -6,7 +6,7 @@
 
 export const SOURCE = {
   game: 'https://github.com/brooksRoley/BballTactics',
-  engine: 'https://github.com/brooksRoley/BballTactics/tree/main/include',
+  engine: 'https://github.com/brooksRoley/shared-core',
   launcher: 'https://github.com/brooksRoley/BballTactics/tree/main/launcher',
   backend: 'https://github.com/brooksRoley/zero-next/tree/main/src/pages/api/bball',
 } as const

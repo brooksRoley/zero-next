@@ -206,7 +206,7 @@ export default function BasketballTacticsPage() {
         {/* Source */}
         <section>
           <a
-            href="https://github.com/brooksroley/BasketballTactics"
+            href="https://github.com/brooksRoley/NBASwiftTactics"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-sm text-ink-300 hover:text-white border border-ink-700/60 hover:border-ink-500 rounded-lg px-4 py-2 transition-colors"
