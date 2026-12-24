@@ -1,6 +1,7 @@
 // @ts-check
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import Head from 'next/head';
+import { SITE_ORIGIN } from 'src/lib/routes';
 import useGameTracking from 'src/hooks/useGameTracking';
 
 import { useRouter } from 'next/router';
@@ -619,7 +620,7 @@ const GameBoard = () => {
         <meta name="description" content="Play Pente — a classic strategy board game with captures and five-in-a-row. 1v1, vs bots, FFA, and 2v2 team modes." />
         <meta property="og:title" content="Pente | Brooks Roley" key="og:title" />
         <meta property="og:description" content="Play Pente — a classic strategy board game with captures and five-in-a-row." key="og:description" />
-        <meta property="og:image" content="/marathon.png" key="og:image" />
+        <meta property="og:image" content={`${SITE_ORIGIN}/marathon.png`} key="og:image" />
       </Head>
 
       <div aria-hidden className="absolute inset-0 pointer-events-none z-0">

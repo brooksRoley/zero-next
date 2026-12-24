@@ -1,6 +1,7 @@
 // @ts-check
 import { useEffect, useRef, useCallback } from 'react'
 import Head from 'next/head'
+import { SITE_ORIGIN } from 'src/lib/routes'
 import Link from 'next/link'
 
 /* ═══════════════════════════════════════════════════════
@@ -353,7 +354,7 @@ export default function LuminousFlow() {
         <meta name="description" content="Interactive fluid art built with curl noise, dynamic lighting, and particle physics." />
         <meta property="og:title" content="Luminous Flow | Brooks Roley" key="og:title" />
         <meta property="og:description" content="Interactive fluid art built with curl noise, dynamic lighting, and particle physics." key="og:description" />
-        <meta property="og:image" content="/water1.jpg" key="og:image" />
+        <meta property="og:image" content={`${SITE_ORIGIN}/water1.jpg`} key="og:image" />
       </Head>
       <div className="relative w-screen h-screen overflow-hidden bg-[#020810] cursor-crosshair">
         <canvas
