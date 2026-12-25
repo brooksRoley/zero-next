@@ -45,7 +45,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
   } catch (err) {
-    return sendApiError(res, 400, err, "consulting/webhook", "Webhook verification failed");
+    // Stripe's signature error object carries the raw payload and header: log only its message.
+    const reason = err instanceof Error ? err.message : "unknown error";
+    return sendApiError(res, 400, reason, "consulting/webhook", "Webhook verification failed");
   }
 
   if (event.type === "checkout.session.completed") {
