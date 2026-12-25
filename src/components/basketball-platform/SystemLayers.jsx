@@ -7,6 +7,7 @@
  * meaningless apart.
  */
 import Reveal from 'src/components/Reveal'
+import IsoCard from 'src/components/world/IsoCard'
 
 // ── System Layer Data ─────────────────────────────────────────────────────────
 
@@ -15,7 +16,7 @@ export const SYSTEM_LAYERS = [
     id: 'data',
     label: 'Data Pipeline',
     tech: 'Python · Flask · nba_api · pandas',
-    color: '#60a5fa',
+    color: '#1D4ED8',
     desc: 'Real-time NBA data ingestion from stats.nba.com. 13 REST endpoints serving teams, players, standings, game logs, and box scores with in-memory caching and consistent JSON contracts.',
     metrics: [
       { value: '13', label: 'API Endpoints' },
@@ -34,7 +35,7 @@ export const SYSTEM_LAYERS = [
     id: 'engine',
     label: 'Simulation Engine',
     tech: 'C++17 · WebAssembly · Emscripten · nlohmann/json',
-    color: '#f59e0b',
+    color: '#92400E',
     desc: 'Physics-based basketball simulation compiled to WASM. Handles player movement, shot probability with contest mechanics, ball physics with 3D arc trajectories, and a synergy buff system — all running at native speed in the browser.',
     metrics: [
       { value: '60fps', label: 'Sim Tick Rate' },
@@ -53,7 +54,7 @@ export const SYSTEM_LAYERS = [
     id: 'game',
     label: 'Auto-Battler Game',
     tech: 'Vue 3 · Vite · FastAPI · PostgreSQL · Canvas 2D',
-    color: '#a78bfa',
+    color: '#552583',
     desc: 'Full-stack basketball autochess. Drag-and-drop formation planning, real-time WASM-driven match simulation rendered on canvas, ghost matchmaking against other players\' boards, and a 10-round survival run with HP and gold economy.',
     metrics: [
       { value: '10', label: 'Round Runs' },
@@ -73,7 +74,7 @@ export const SYSTEM_LAYERS = [
     id: 'ios',
     label: 'Native iOS App',
     tech: 'SwiftUI · async/await · MVVM · UIKit bridge',
-    color: '#34d399',
+    color: '#166534',
     desc: 'Native iOS/macOS/visionOS app with protocol-driven service architecture. Live roster stats from balldontlie.io, animated stat bar visualizations, and an interactive tactics board for diagramming plays with tap-to-place markers and drag-to-draw motion paths.',
     metrics: [
       { value: 'Live', label: 'Roster Stats' },
@@ -93,8 +94,8 @@ export const SYSTEM_LAYERS = [
 function MetricPill({ value, label }) {
   return (
     <div className="flex flex-col items-center px-4 py-2">
-      <span className="text-2xl font-bold text-white">{value}</span>
-      <span className="text-xs text-ink-400 font-mono uppercase tracking-wider">{label}</span>
+      <span className="text-2xl font-bold text-ink-50">{value}</span>
+      <span className="text-xs text-ink-300 font-mono uppercase tracking-wider">{label}</span>
     </div>
   )
 }
@@ -103,21 +104,21 @@ export default function LayerCard({ layer, index }) {
   const isEven = index % 2 === 0
   return (
     <Reveal delay={index * 100}>
-      <div className="rounded-2xl border border-ink-700/40 bg-ink-900/60 overflow-hidden">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-ink-800/60">
-          <div className="w-3 h-3 rounded-full shrink-0" style={{ background: layer.color }} />
+      <IsoCard>
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-ink-700">
+          <div className="w-3 h-3 shrink-0" style={{ background: layer.color }} />
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-semibold text-white">{layer.label}</h3>
-            <p className="text-xs text-ink-400 font-mono truncate">{layer.tech}</p>
+            <h3 className="text-lg font-semibold text-ink-50">{layer.label}</h3>
+            <p className="text-xs text-ink-300 font-mono truncate">{layer.tech}</p>
           </div>
           <div className="flex gap-1 shrink-0">
             {layer.repo && (
-              <a href={layer.repo} target="_blank" rel="noopener noreferrer" className="text-xs text-ink-400 hover:text-white border border-ink-700/60 hover:border-ink-500 rounded-md px-2.5 py-1 transition-colors">
+              <a href={layer.repo} target="_blank" rel="noopener noreferrer" className="text-xs text-ink-300 hover:text-ink-50 border border-ink-700 hover:border-ink-400 px-2.5 py-1 transition-colors">
                 Source
               </a>
             )}
             {layer.live && (
-              <a href={layer.live} target="_blank" rel="noopener noreferrer" className="text-xs text-ink-950 hover:opacity-90 rounded-md px-2.5 py-1 font-semibold transition-opacity" style={{ background: layer.color }}>
+              <a href={layer.live} target="_blank" rel="noopener noreferrer" className="text-xs text-[#FFFFFF] hover:underline px-2.5 py-1 font-semibold" style={{ background: layer.color }}>
                 Live Demo
               </a>
             )}
@@ -135,13 +136,13 @@ export default function LayerCard({ layer, index }) {
               ))}
             </ul>
           </div>
-          <div className={`flex lg:flex-col items-center justify-center gap-2 px-5 py-4 bg-ink-950/40 border-t lg:border-t-0 ${isEven ? 'lg:border-l' : 'lg:border-r lg:order-1'} border-ink-800/60`}>
+          <div className={`flex lg:flex-col items-center justify-center gap-2 px-5 py-4 bg-ink-800 border-t lg:border-t-0 ${isEven ? 'lg:border-l' : 'lg:border-r lg:order-1'} border-ink-700`}>
             {layer.metrics.map((m, i) => (
               <MetricPill key={i} value={m.value} label={m.label} />
             ))}
           </div>
         </div>
-      </div>
+      </IsoCard>
     </Reveal>
   )
 }

@@ -3,14 +3,22 @@ import '@/styles/GameBoard.css';
 import '@/styles/PenteThemes.css';
 import '@/styles/GoBoard.css';
 
-import { useState, useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { AppProps } from 'next/app'
+import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import NavHeader from 'src/components/NavHeader'
+import WorldNav from 'src/components/world/WorldNav'
+import WorldProvider, { usePageTransition } from 'src/components/world/WorldProvider'
 import { track } from 'src/lib/analytics'
 import { SITE_DESCRIPTION, SITE_TITLE } from 'src/lib/resume'
 import { SITE_ORIGIN } from 'src/lib/routes'
+import { surfaceFor } from 'src/lib/world/chapters'
+
+// Client only, in its own chunk: the world is drawn after the page is readable.
+const WorldCanvas = dynamic(() => import('src/components/world/WorldCanvas'), { ssr: false })
+const WorldWalk = dynamic(() => import('src/components/world/WorldWalk'), { ssr: false })
 
 function trackPageView(url: string) {
   // Strip query/hash so routes aggregate cleanly (UTM params live on leads already).
@@ -20,25 +28,8 @@ function trackPageView(url: string) {
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter()
-  const [transitioning, setTransitioning] = useState(false)
-
-  useEffect(() => {
-    const handleStart = () => setTransitioning(true)
-    const handleComplete = () => {
-      setTransitioning(false)
-      window.scrollTo(0, 0)
-    }
-
-    router.events.on('routeChangeStart', handleStart)
-    router.events.on('routeChangeComplete', handleComplete)
-    router.events.on('routeChangeError', handleComplete)
-
-    return () => {
-      router.events.off('routeChangeStart', handleStart)
-      router.events.off('routeChangeComplete', handleComplete)
-      router.events.off('routeChangeError', handleComplete)
-    }
-  }, [router])
+  const content = useRef<HTMLDivElement>(null)
+  usePageTransition(content)
 
   // First-party page view tracking: initial load + every client-side navigation.
   useEffect(() => {
@@ -77,14 +68,21 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
-      {/* The quiet home page carries its own row of links instead of the site nav. */}
-      {router.pathname !== '/' && <NavHeader />}
-      <div
-        className="transition-opacity duration-300 ease-in-out"
-        style={{ opacity: transitioning ? 0 : 1 }}
-      >
-        <Component {...pageProps} />
-      </div>
+      <WorldProvider>
+        {/* Login, admin and unfinished pages stand outside the world and keep the plain nav. */}
+        {surfaceFor(router.pathname) === 'plain' ? (
+          <NavHeader />
+        ) : (
+          <>
+            <WorldCanvas />
+            <WorldNav />
+            <WorldWalk />
+          </>
+        )}
+        <div ref={content} className="world-content">
+          <Component {...pageProps} />
+        </div>
+      </WorldProvider>
     </>
   )
 }

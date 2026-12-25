@@ -24,7 +24,7 @@ Personal portfolio platform built with Next.js 16 (Pages Router), TypeScript, Ta
 The Pages Router has grown well past the original handful of routes; below is the current map grouped by purpose.
 
 **Portfolio / funnel**
-- `/` (`src/pages/index.tsx`) — The dive (2026-12-01): you land at the surface (name, headline, availability, one row of links) on a wave-lined waterline. Scroll down and the camera sinks through the sea's light zones (selected work, experience, lately) to the floor (contact); scroll up and it rises through cloud (games) to space. Model, palette and gauge readings in `src/lib/deepDive.ts` (`deepDive.test.ts` holds every zone's copy to WCAG AA against the drawn world); drawing in `src/components/DeepDiveField.tsx`; the right-edge altimeter is `src/components/DepthGauge.tsx`. The sky mounts after hydration so the server-rendered page starts at the surface. Day/night toggle remembered per browser; the site nav is hidden on `/` only (`_app.tsx`). No "Senior Software Engineer" title anywhere in headline copy (Brooks, 2026-12-01; `seoPositioning.test.ts`)
+- `/` (`src/pages/index.tsx`) — The home level (2026-12-25; design: `docs/isometric-world.md`): seven floors of one isometric structure drawn by the shared world canvas. The hero (name, headline, availability, one row of links) is first in the HTML, the tab order and the screen; below it come selected work, experience, lately and contact, then clouds (games) and space. Zones, copy and gauge readings live in `src/lib/deepDive.ts` (`deepDive.test.ts` holds the copy to WCAG AA); the right-edge gauge is `src/components/DepthGauge.tsx`. No "Senior Software Engineer" title anywhere in headline copy (Brooks, 2026-12-01; `seoPositioning.test.ts`)
 - `/consulting` (`src/pages/consulting.tsx`) — **Work**: the work by domain (robotics, sustainability, healthcare, finance, insurance, ecology) and the computer science behind the games. No prices, no form, no sticky CTA (2026-10-23). `/api/consulting/leads` and `/checkout` remain but nothing on the site calls them
 - `/intake` (`src/pages/intake.jsx`) — Contact: email, LinkedIn and Calendly links only. Nothing is uploaded or stored (see Security & privacy)
 - `/funding` — **retired 2026-10-23** (redirects to `/`). No tip jar, no "support development" links, no mention of AI tokens or server bills. The replacement is `src/components/UpdatesCard.tsx`, a brief, optional, one-time "want a note when something new goes up?" card, and it is **switched off** (`UPDATES_CARD_ENABLED = false`). Do not re-add a tip jar, a funding route or a money ask on any page; `src/lib/__tests__/noTipJar.test.ts` fails if one comes back. Turning the card on is the owner's call.
@@ -78,7 +78,8 @@ The Pages Router has grown well past the original handful of routes; below is th
 ### Components
 
 **Shared / layout**
-- `src/components/NavHeader.jsx` — Site navigation header
+- `src/lib/world/` + `src/components/world/` — The isometric world behind every public page (`docs/isometric-world.md`): `chapters.ts` (palettes; which pages are `page`, `stage` or `plain`), `level.ts` (one platform per internal route; a new route needs one or a test fails), `draw.ts` + `WorldCanvas.tsx` (Canvas 2D, no frames while still), `store.ts`, `WorldNav.tsx` (the site `<nav>`, minimap and level select), `roam.ts` + `WorldWalk.tsx` (arrow-key walking and the "light the lanterns" game; `page` surfaces only, so games keep their arrow keys)
+- `src/components/NavHeader.jsx` — Site navigation header on `plain` surfaces (login, admin, unfinished pages); everywhere else it is `WorldNav`
 - `src/components/layout.js` — Minimal container wrapper (not widely used)
 - `src/components/TiltCard.tsx` — Cursor-tracking 3D tilt card with radial glow border and specular highlight (not currently on a page; kept as an instrument)
 - `src/components/Reveal.jsx` — Scroll-triggered reveal animation wrapper
@@ -198,9 +199,9 @@ The Pente game (`/posts/pente`, `/posts/pente-puzzles`) is the site's flagship g
 Premium puzzle and competitive tiers are shelved. Build the free game to be worth returning to.
 
 ### Styling
-- Tailwind CSS is primary; `src/styles/globals.css` has global resets and the `.terrain-*` backgrounds the home and resume pages share
+- Tailwind CSS is primary; `src/styles/globals.css` has global resets and the `.terrain-*` backgrounds some game and tool pages use
 - `src/styles/GameBoard.css` has game-specific styles and keyframe animations used by BallButton and the Pente board
-- Resume page uses `.terrain-page-bg` with Brooks's signature (`public/BRLogoTransparent.png`) as a faint watermark
+- Colour: `ink`, `brass` and `charcoal` read CSS variables. On a `page` surface the chapter flips them to dark text on light ground, so use the tokens, not hex (`docs/isometric-world.md`)
 
 ### Component imports
 Internal components use the `src/` path alias (e.g., `import ScoreBoard from 'src/components/Scoreboard.js'`), configured in `tsconfig.json`.

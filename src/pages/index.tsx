@@ -1,9 +1,9 @@
 import Head from 'next/head'
 import Link from 'next/link'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import DeepDiveField from 'src/components/DeepDiveField'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import DepthGauge, { type DepthGaugeHandle } from 'src/components/DepthGauge'
-import { altitudeAt, COPY, SURFACE_LINE, toneFor, zoneAt, ZONES, type ZoneId } from 'src/lib/deepDive'
+import IsoCard from 'src/components/world/IsoCard'
+import { altitudeAt, COPY, isSky, PAGE_ORDER, SURFACE_LINE, zoneAt, type ZoneId } from 'src/lib/deepDive'
 import { prefersReducedMotion } from 'src/lib/motion'
 import { WORK_THESIS } from 'src/lib/narrative'
 import {
@@ -18,22 +18,22 @@ import {
   SITE_TITLE,
 } from 'src/lib/resume'
 import { route, SITE_ORIGIN, type RouteKey } from 'src/lib/routes'
+import { CHAPTERS } from 'src/lib/world/chapters'
+import { reveal, useWorld } from 'src/lib/world/store'
 
-// The home page as a dive (2026-12-01; replaces the 2026-11-03 quiet home).
-// You land at the surface: name, what Brooks does, his availability and one
-// row of links, so a recruiter has everything in the first screen. Scroll down
-// and the camera sinks through the sea's light zones (selected work, the ten
-// years, what he is building lately) to the floor (contact). Scroll up and it
-// rises through cloud (games) to space. The model lives in src/lib/deepDive.ts;
-// the world is drawn by DeepDiveField and navigated with DepthGauge.
+// The home page: seven floors of one structure (docs/isometric-world.md). The
+// shared WorldCanvas draws the structure behind the page; the copy sits on
+// cards in the left column, so the character stays in view on wide screens.
 //
-// The sky is added after hydration, above the surface, with the scroll moved
-// down by its height in the same frame. So the server-rendered page, search
-// engines and visitors without JavaScript start at the surface, and nobody
-// sees the sky flash past on load.
+// Page order is surface, down to the floor, then clouds and space. A page
+// cannot scroll above its own top, so putting the sky over the hero meant
+// inserting it after load and moving the scroll: that was the layout shift, and
+// it put two sections ahead of the h1. With the sky last, everything is in the
+// server's HTML, the hero is first on screen and in the page's DOM and tab
+// order, and nothing moves on load. The gauge still draws the sky on top, and
+// the gauge and cues are plain #section links, so they work without JavaScript.
 
 const EMAIL = 'brooksroley@gmail.com'
-const THEME_KEY = 'br_home_theme'
 
 // schema.org Person for search engines. No email or employer: only what the
 // page already says, plus the two profiles it links.
@@ -67,111 +67,97 @@ const LINKS: { key: RouteKey; label: string }[] = [
   { key: 'linkedin', label: 'linkedin' },
 ]
 
-const linkClass =
-  'inline-block py-1 rounded-sm underline decoration-[var(--z-rule)] underline-offset-4 transition-colors hover:text-[var(--z-fg)] hover:decoration-[var(--z-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--z-accent)]'
+// The light home palette. Set on <main>, read by the cards and the gauge.
+const { sky, top, ink, body, muted, accent } = CHAPTERS.home
+const PALETTE = {
+  '--z-ground': top,
+  '--z-fg': ink,
+  '--z-body': body,
+  '--z-muted': muted,
+  '--z-accent': accent,
+  color: body,
+} as CSSProperties
 
-const cueClass =
-  'inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-xs text-[var(--z-muted)] transition-colors hover:text-[var(--z-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--z-accent)]'
+const focusClass = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--z-accent)]'
+const linkClass = `inline-block py-1 text-[var(--z-accent)] underline underline-offset-4 transition-colors hover:text-[var(--z-fg)] ${focusClass}`
+const cueClass = `inline-flex items-center gap-2 py-1.5 font-mono text-xs text-[var(--z-muted)] transition-colors hover:text-[var(--z-fg)] ${focusClass}`
+const heading = 'text-[clamp(1.5rem,5vw,2.1rem)] font-semibold leading-tight tracking-[-0.01em] text-[var(--z-fg)]'
+const zoneTag = 'mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--z-muted)]'
 
-const Sun = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-  </svg>
-)
-
-const Moon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-  </svg>
-)
-
-// useLayoutEffect warns during server rendering; on the server there is nothing to lay out.
-const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
-
-const ZONE_BY_ID = Object.fromEntries(ZONES.map((z) => [z.id, z])) as Record<ZoneId, (typeof ZONES)[number]>
-
-// One full-screen band of the world, its copy coloured for its zone. Defined
-// here, not inside Home, so a re-render never remounts the sections.
-function Zone({
-  id,
-  night,
-  register,
-  label,
-  children,
-}: {
-  id: ZoneId
-  night: boolean
-  register: (id: ZoneId, el: HTMLElement | null) => void
-  label?: string
-  children: ReactNode
-}) {
-  const tone = toneFor(ZONE_BY_ID[id], night)
-  const style = {
-    '--z-fg': tone.fg,
-    '--z-body': tone.body,
-    '--z-muted': tone.muted,
-    '--z-accent': tone.accent,
-    '--z-rule': tone.rule,
-    color: tone.body,
-  } as CSSProperties
+// One full-screen floor. The right padding keeps the card clear of the gauge.
+function Zone({ id, label, children }: { id: ZoneId; label?: string; children: ReactNode }) {
+  const hero = id === 'surface'
   return (
     <section
       id={id}
-      ref={(el) => register(id, el)}
+      tabIndex={-1}
       aria-label={label}
-      style={style}
-      className="relative z-[1] mx-auto flex min-h-[100svh] max-w-[640px] flex-col items-center justify-center py-20 pl-5 pr-14 text-center sm:px-8"
+      className={`relative z-[1] flex min-h-[100svh] flex-col pl-5 pr-16 focus:outline-none sm:justify-center sm:pl-8 sm:pr-24 lg:pl-[7vw] ${
+        hero ? 'justify-start py-6 sm:py-16' : 'justify-center py-20'
+      }`}
     >
-      {children}
+      <IsoCard className="w-full max-w-[560px] p-4 sm:p-8">{children}</IsoCard>
     </section>
   )
 }
 
+type Jump = (id: ZoneId, event: MouseEvent<HTMLAnchorElement>) => void
+
+function Cue({ to, arrow, onJump, children }: { to: ZoneId; arrow: string; onJump: Jump; children: ReactNode }) {
+  return (
+    <a href={`#${to}`} onClick={(e) => onJump(to, e)} className={cueClass}>
+      <span aria-hidden>{arrow}</span> {children}
+    </a>
+  )
+}
+
+const FOUND_LINE = 'A hidden path was under it. It is on the map now.'
+
+// The one hidden thing on this page: it uncovers a platform on the map. Art
+// pieces stay off the home page (hiringReadiness.test.ts), so this says a path
+// was found and leaves the link to the map.
+function LooseTile() {
+  const found = useWorld((s) => s.found.includes('luminousFlow'))
+  const [justFound, setJustFound] = useState(false)
+  const lift = () => {
+    if (found) return
+    reveal('luminousFlow')
+    setJustFound(true)
+  }
+  return (
+    <div className="mt-4 font-mono text-xs text-[var(--z-muted)]">
+      <button type="button" onClick={lift} aria-disabled={found} className={`${cueClass} ${found ? 'cursor-default' : ''}`}>
+        <svg width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" aria-hidden>
+          <path d="M7 .7 13 4.2 7 7.6 1 4.2Z" />
+        </svg>
+        {found ? 'loose tile, lifted' : 'lift the loose tile'}
+      </button>
+      {/* Announced only when it happens; a returning visitor gets the plain line. */}
+      <p role="status">{justFound ? FOUND_LINE : ''}</p>
+      {found && !justFound && <p>{FOUND_LINE}</p>}
+    </div>
+  )
+}
+
 export default function Home() {
-  const [night, setNight] = useState(false)
-  const [skyOpen, setSkyOpen] = useState(false)
   const [current, setCurrent] = useState<ZoneId>('surface')
-  const sections = useRef<Partial<Record<ZoneId, HTMLElement | null>>>({})
-  const altitude = useRef(ZONE_BY_ID.surface.altitude)
+  const here = useRef<ZoneId>('surface')
   const gauge = useRef<DepthGaugeHandle>(null)
 
+  // Scroll → altitude → gauge. React re-renders only when the zone changes.
   useEffect(() => {
-    try {
-      if (window.localStorage.getItem(THEME_KEY) === 'dark') setNight(true)
-    } catch {
-      // Storage blocked: stay in daylight.
-    }
-    // Always arrive at the surface, not wherever the last visit stopped.
-    const restore = window.history.scrollRestoration
-    window.history.scrollRestoration = 'manual'
-    setSkyOpen(true)
-    return () => {
-      window.history.scrollRestoration = restore
-    }
-  }, [])
-
-  // The sky was just added above the surface: move the scroll down by its
-  // height before the browser paints, so the page appears not to move.
-  useBrowserLayoutEffect(() => {
-    if (!skyOpen) return
-    const surface = sections.current.surface
-    if (surface) window.scrollTo(0, window.scrollY + surface.offsetTop)
-  }, [skyOpen])
-
-  // Scroll → camera altitude → gauge. The canvas reads the same ref each frame.
-  useEffect(() => {
+    const sections = PAGE_ORDER.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el)
     let raf = 0
     const measure = () => {
       raf = 0
-      const h = window.innerHeight
-      const centers = ZONES.map((z) => sections.current[z.id])
-        .filter((el): el is HTMLElement => !!el)
-        .map((el) => el.offsetTop + el.offsetHeight / 2)
-      const a = altitudeAt(window.scrollY + h / 2, centers, h)
-      altitude.current = a
-      gauge.current?.update(a)
-      setCurrent(zoneAt(a).id)
+      const centers = sections.map((el) => {
+        const box = el.getBoundingClientRect()
+        return box.top + box.height / 2
+      })
+      const altitude = altitudeAt(window.innerHeight / 2, centers)
+      gauge.current?.update(altitude)
+      here.current = zoneAt(altitude).id
+      setCurrent(here.current)
     }
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(measure)
@@ -184,37 +170,21 @@ export default function Home() {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [skyOpen])
-
-  const getAltitude = useCallback(() => altitude.current, [])
-
-  const jump = useCallback((id: ZoneId) => {
-    sections.current[id]?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })
   }, [])
 
-  const toggle = () => {
-    const next = !night
-    setNight(next)
-    try {
-      window.localStorage.setItem(THEME_KEY, next ? 'dark' : 'light')
-    } catch {
-      // Not remembered; the toggle still works for this visit.
-    }
-  }
-
-  const register = useCallback((id: ZoneId, el: HTMLElement | null) => {
-    sections.current[id] = el
+  // Glide between floors of the dive. The sky sits after the floor in the page,
+  // so going to or from it is a cut: gliding down the page to go up would lie.
+  const jump = useCallback<Jump>((id, event) => {
+    const el = document.getElementById(id)
+    if (!el || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    const cut = prefersReducedMotion() || isSky(here.current) !== isSky(id)
+    el.focus({ preventScroll: true })
+    el.scrollIntoView({ behavior: cut ? 'auto' : 'smooth', block: 'start' })
   }, [])
-
-  const heading = 'text-[clamp(1.5rem,5vw,2.1rem)] font-semibold leading-tight tracking-[-0.01em] text-[var(--z-fg)]'
-  const zoneTag = 'mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--z-muted)]'
 
   return (
-    <main
-      data-theme={night ? 'dark' : 'light'}
-      className="deep-home relative overflow-x-hidden"
-      style={{ overflowAnchor: 'none', background: night ? '#101B2B' : '#F1E4CC' }}
-    >
+    <main className="deep-home relative" style={PALETTE}>
       <Head>
         <title>Brooks Roley · Interfaces, engines and tools · Orange County, CA</title>
         <meta property="og:title" content={SITE_TITLE} key="og:title" />
@@ -224,67 +194,23 @@ export default function Home() {
           // Static data from this file, not user input.
           dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON_JSON_LD) }}
         />
-        <meta name="theme-color" content={night ? '#101B2B' : '#F1E4CC'} />
+        <meta name="theme-color" content={sky[0]} />
       </Head>
-      <DeepDiveField night={night} getAltitude={getAltitude} />
 
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={night ? 'Switch to daylight' : 'Switch to night'}
-        className="fixed right-4 top-4 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[rgba(16,27,43,0.55)] text-[#E9E3D6] backdrop-blur-md transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0BC7C] sm:right-6 sm:top-5"
-      >
-        {night ? <Sun /> : <Moon />}
-      </button>
-
-      {skyOpen && <DepthGauge ref={gauge} current={current} onJump={jump} />}
-
-      {skyOpen && (
-        <>
-          <Zone night={night} register={register} id="space" label="Space">
-            <p className={zoneTag}>100 km up</p>
-            <h2 className={heading}>{COPY.space.heading}</h2>
-            <p className="mt-5 text-[15px] leading-7">{COPY.space.body}</p>
-            <button type="button" onClick={() => jump('surface')} className={`${cueClass} mt-10`}>
-              <span aria-hidden>↓</span> back down to the water
-            </button>
-          </Zone>
-
-          <Zone night={night} register={register} id="clouds" label="Games">
-            <p className={zoneTag}>2 km up · the cloud layer</p>
-            <h2 className={heading}>{COPY.clouds.heading}</h2>
-            <p className="mt-5 text-[15px] leading-7">{COPY.clouds.body}</p>
-            <p className="mt-6 font-mono text-sm">
-              <Link href={route('theater').href} className={linkClass}>
-                enter the theater
-              </Link>
-            </p>
-            <button type="button" onClick={() => jump('space')} className={`${cueClass} mt-10`}>
-              <span aria-hidden>↑</span> keep climbing
-            </button>
-          </Zone>
-        </>
-      )}
-
-      <Zone night={night} register={register} id="surface">
-        {skyOpen && (
-          <button type="button" onClick={() => jump('clouds')} className={`${cueClass} mb-10`}>
-            <span aria-hidden>↑</span> up into the clouds
-          </button>
-        )}
-        <h1 className="text-[clamp(2.4rem,8vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--z-fg)]">
+      <Zone id="surface">
+        <h1 className="text-[clamp(2rem,8vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--z-fg)]">
           Brooks Roley
         </h1>
         <p className="mt-3 font-mono text-sm text-[var(--z-muted)]">{HEADLINE}</p>
-        <p className="mt-5 text-lg italic text-[var(--z-fg)]">{SURFACE_LINE}</p>
+        <p className="mt-4 text-lg italic sm:mt-5 text-[var(--z-fg)]">{SURFACE_LINE}</p>
 
-        <p className="mt-6 text-[15px] leading-7">
+        <p className="mt-4 text-[15px] leading-6 sm:mt-6 sm:leading-7">
           {HERO_SUMMARY}{' '}
           <span className="font-medium text-[var(--z-fg)]">{AVAILABILITY}</span>
         </p>
 
-        <nav aria-label="Links" className="mt-8">
-          <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 font-mono text-sm">
+        <nav aria-label="Links" className="mt-4 sm:mt-8">
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-y-3 font-mono text-sm">
             {LINKS.map(({ key, label }) => {
               const r = route(key)
               return (
@@ -309,12 +235,19 @@ export default function Home() {
           </ul>
         </nav>
 
-        <button type="button" onClick={() => jump('sunlit')} className={`${cueClass} mt-12`}>
-          <span aria-hidden>↓</span> take a deep dive
-        </button>
+        <p className="mt-4 flex flex-wrap gap-x-6 sm:mt-10">
+          <Cue to="sunlit" arrow="↓" onJump={jump}>
+            take a deep dive
+          </Cue>
+          <Cue to="clouds" arrow="↑" onJump={jump}>
+            up into the clouds
+          </Cue>
+        </p>
       </Zone>
 
-      <Zone night={night} register={register} id="sunlit" label="Selected work">
+      <DepthGauge ref={gauge} current={current} onJump={jump} />
+
+      <Zone id="sunlit" label="Selected work">
         <p className={zoneTag}>100 m · the sunlit zone</p>
         <h2 className={heading}>{COPY.sunlit.heading}</h2>
         <ul className="mt-6 space-y-2 font-mono text-[13px] leading-6 text-[var(--z-muted)]">
@@ -329,7 +262,7 @@ export default function Home() {
         </ul>
       </Zone>
 
-      <Zone night={night} register={register} id="twilight" label="Experience">
+      <Zone id="twilight" label="Experience">
         <p className={zoneTag}>600 m · the twilight zone</p>
         <h2 className={heading}>{COPY.twilight.heading}</h2>
         <p className="mt-5 text-[15px] leading-7">{WORK_THESIS}</p>
@@ -340,7 +273,7 @@ export default function Home() {
             </li>
           ))}
         </ol>
-        <p className="mt-6 flex gap-5 font-mono text-sm">
+        <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-mono text-sm">
           <Link href={route('resume').href} className={linkClass}>
             the full resume
           </Link>
@@ -350,17 +283,17 @@ export default function Home() {
         </p>
       </Zone>
 
-      <Zone night={night} register={register} id="midnight" label="Lately">
+      <Zone id="midnight" label="Lately">
         <p className={zoneTag}>2,500 m · the midnight zone</p>
         <h2 className={heading}>{COPY.midnight.heading}</h2>
         <p className="mt-5 text-[15px] leading-7">{FOCUS_NOTE}</p>
       </Zone>
 
-      <Zone night={night} register={register} id="abyss" label="Contact">
+      <Zone id="abyss" label="Contact">
         <p className={zoneTag}>5,000 m · the floor</p>
         <h2 className={heading}>{COPY.abyss.heading}</h2>
         <p className="mt-5 text-[15px] leading-7">{COPY.abyss.body}</p>
-        <p className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 font-mono text-sm">
+        <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-mono text-sm">
           <a href={`mailto:${EMAIL}`} className={linkClass}>
             {EMAIL}
           </a>
@@ -371,9 +304,39 @@ export default function Home() {
             linkedin
           </a>
         </p>
-        <button type="button" onClick={() => jump('surface')} className={`${cueClass} mt-12`}>
-          <span aria-hidden>↑</span> surface
-        </button>
+        <LooseTile />
+        <p className="mt-6">
+          <Cue to="surface" arrow="↑" onJump={jump}>
+            surface
+          </Cue>
+        </p>
+      </Zone>
+
+      <Zone id="clouds" label="Games">
+        <p className={zoneTag}>2 km up · the cloud layer</p>
+        <h2 className={heading}>{COPY.clouds.heading}</h2>
+        <p className="mt-5 text-[15px] leading-7">{COPY.clouds.body}</p>
+        <p className="mt-6 font-mono text-sm">
+          <Link href={route('theater').href} className={linkClass}>
+            enter the theater
+          </Link>
+        </p>
+        <p className="mt-8">
+          <Cue to="space" arrow="↑" onJump={jump}>
+            keep climbing
+          </Cue>
+        </p>
+      </Zone>
+
+      <Zone id="space" label="Space">
+        <p className={zoneTag}>100 km up</p>
+        <h2 className={heading}>{COPY.space.heading}</h2>
+        <p className="mt-5 text-[15px] leading-7">{COPY.space.body}</p>
+        <p className="mt-8">
+          <Cue to="surface" arrow="↓" onJump={jump}>
+            back down to the water
+          </Cue>
+        </p>
       </Zone>
     </main>
   )

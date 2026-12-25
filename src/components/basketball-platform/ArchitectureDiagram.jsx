@@ -33,17 +33,17 @@ const ARCHITECTURE_EDGES = [
 
 function NodeBox({ node }) {
   const fills = {
-    external: 'fill-ink-800 stroke-ink-600',
-    service: 'fill-[#1e3a5f] stroke-blue-500/50',
-    store: 'fill-[#3b1f4a] stroke-purple-500/50',
-    engine: 'fill-[#4a3000] stroke-amber-500/50',
-    frontend: 'fill-[#1a3330] stroke-emerald-500/50',
+    external: 'fill-ink-800 stroke-ink-400',
+    service: 'fill-[#CFE0F5] stroke-[#1D4ED8]',
+    store: 'fill-[#E3D3F0] stroke-[#552583]',
+    engine: 'fill-[#FBE3AE] stroke-[#92400E]',
+    frontend: 'fill-[#CBE8DC] stroke-[#166534]',
   }
   const cls = fills[node.type] || fills.external
   const lines = node.label.split('\n')
   return (
     <g>
-      <rect x={node.x} y={node.y} width={node.w} height={node.h} rx={8} className={cls} strokeWidth={1.5} />
+      <rect x={node.x} y={node.y} width={node.w} height={node.h} className={cls} strokeWidth={1.5} />
       {lines.map((line, i) => (
         <text
           key={i}
@@ -51,7 +51,7 @@ function NodeBox({ node }) {
           y={node.y + node.h / 2 + (i - (lines.length - 1) / 2) * 14}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-white text-[11px] font-mono"
+          className="fill-ink-50 text-[11px] font-mono"
         >
           {line}
         </text>
@@ -63,10 +63,10 @@ function NodeBox({ node }) {
 export default function ArchitectureDiagram() {
   const nodeMap = Object.fromEntries(ARCHITECTURE_NODES.map(n => [n.id, n]))
   return (
-    <svg viewBox="0 0 620 300" className="w-full rounded-xl border border-ink-700/40 bg-ink-950/80" preserveAspectRatio="xMidYMid meet">
+    <svg viewBox="0 0 620 300" className="w-full border border-ink-700 bg-ink-900" preserveAspectRatio="xMidYMid meet">
       <defs>
         <marker id="arrowHead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
-          <path d="M0,0 L8,3 L0,6 Z" className="fill-ink-400" />
+          <path d="M0,0 L8,3 L0,6 Z" className="fill-ink-300" />
         </marker>
       </defs>
       {ARCHITECTURE_EDGES.map((edge, i) => {
@@ -80,8 +80,8 @@ export default function ArchitectureDiagram() {
         const my = (y1 + y2) / 2
         return (
           <g key={i}>
-            <line x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-ink-500/60" strokeWidth={1.5} strokeDasharray="6 3" markerEnd="url(#arrowHead)" />
-            <text x={mx} y={my - 6} textAnchor="middle" className="fill-ink-400 text-[9px] font-mono">{edge.label}</text>
+            <line x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-ink-400" strokeWidth={1.5} strokeDasharray="6 3" markerEnd="url(#arrowHead)" />
+            <text x={mx} y={my - 6} textAnchor="middle" className="fill-ink-300 text-[9px] font-mono">{edge.label}</text>
           </g>
         )
       })}

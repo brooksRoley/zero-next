@@ -1,6 +1,7 @@
 // @ts-check
 import Head from 'next/head'
 import Reveal from 'src/components/Reveal'
+import IsoCard from 'src/components/world/IsoCard'
 import { track } from 'src/lib/analytics'
 
 // Contact is links only (2026-10-23). The old page took text and voice notes
@@ -34,34 +35,35 @@ const CONTACTS = [
 
 export default function Contact() {
   return (
-    <main className="min-h-screen bg-ink-950 text-white">
+    <main className="min-h-screen text-ink-100">
       <Head>
         <title>Contact | Brooks Roley</title>
         <meta name="description" content="Reach Brooks Roley by email, on LinkedIn, or book a call." />
       </Head>
 
-      <section className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24">
+      <section className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24 xl:ml-[8vw]">
         <Reveal>
-          <h1 className="mb-4 text-4xl font-bold tracking-tight sm:text-5xl">Get in touch</h1>
-        </Reveal>
-        <Reveal delay={100}>
-          <p className="mb-10 text-lg text-ink-200">
-            Email is the quickest way to reach me. I&apos;ll reply.
-          </p>
+          <IsoCard className="mb-10 p-6 sm:p-10">
+            <h1 className="mb-4 text-4xl font-bold tracking-tight text-ink-50 sm:text-5xl">Get in touch</h1>
+            <p className="text-lg text-ink-200">
+              Email is the quickest way to reach me. I&apos;ll reply.
+            </p>
+          </IsoCard>
         </Reveal>
 
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid gap-6 sm:grid-cols-3">
           {CONTACTS.map((c) => (
             <li key={c.key}>
-              <a
+              <IsoCard
+                as="a"
                 href={c.href}
                 {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 onClick={() => track('cta_click', { page: '/intake', metadata: { location: `contact_${c.key}` } })}
-                className="flex h-full flex-col gap-1 rounded-xl border border-ink-700/50 bg-ink-900/40 p-5 transition-colors hover:border-ink-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950"
+                className="group flex h-full flex-col gap-1 p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass-400 focus-visible:ring-2 focus-visible:ring-brass-400"
               >
-                <span className="text-base font-semibold text-white">{c.title}</span>
-                <span className="break-all text-sm text-ink-400">{c.detail}</span>
-              </a>
+                <span className="text-base font-semibold text-ink-50 group-hover:text-brass-300 transition-colors">{c.title}</span>
+                <span className="break-all text-sm text-ink-300">{c.detail}</span>
+              </IsoCard>
             </li>
           ))}
         </ul>

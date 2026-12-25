@@ -14,6 +14,11 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* Hidden on both would make body its own scroll box, and nothing inside it could stick. */
+  body {
+    overflow-x: clip;
+  }
+
   * {
     box-sizing: border-box;
   }
@@ -323,9 +328,9 @@ img {
   background-image: linear-gradient(
     var(--glint-angle, 104deg),
     currentColor 0 42%,
-    #D8B783 47%,
-    #F4E6D1 50%,
-    #D8B783 53%,
+    var(--glint-edge, #D8B783) 47%,
+    var(--glint-core, #F4E6D1) 50%,
+    var(--glint-edge, #D8B783) 53%,
     currentColor 58% 100%
   );
   background-size: 260% 100%;
@@ -354,4 +359,394 @@ img {
 /* The home page (src/pages/index.tsx): its copy colours come from src/lib/deepDive.ts. */
 .deep-home .font-mono {
   font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ── The house ramps ──
+ * RGB triplets behind Tailwind's ink, brass and charcoal. These are the dark
+ * values; a stage, a plain page, or anything marked data-tone="dark" keeps them. */
+:root,
+[data-surface='stage'],
+[data-surface='plain'],
+[data-tone='dark'] {
+  --ink-50: 255 255 255;
+  --ink-100: 245 242 237;
+  --ink-200: 222 217 206;
+  --ink-300: 188 184 179;
+  --ink-400: 132 141 150;
+  --ink-500: 90 104 124;
+  --ink-600: 47 60 80;
+  --ink-700: 36 49 69;
+  --ink-800: 25 39 57;
+  --ink-900: 26 38 56;
+  --ink-950: 16 27 43;
+  --brass-50: 250 243 233;
+  --brass-100: 244 230 209;
+  --brass-200: 233 214 185;
+  --brass-300: 216 183 131;
+  --brass-400: 205 163 95;
+  --brass-500: 193 142 61;
+  --brass-600: 150 111 47;
+  --brass-700: 124 91 39;
+  --brass-800: 104 77 33;
+  --brass-900: 87 65 28;
+  --brass-950: 49 36 16;
+  --charcoal: 38 42 48;
+  --white-text: 255 255 255;
+}
+
+/* ── The isometric world (docs/isometric-world.md) ──
+ * WorldProvider puts data-chapter and data-surface on <html> in the browser and
+ * on .world-root in the server's HTML, so nothing here may assume which one it
+ * is. The values mirror CHAPTERS in src/lib/world/chapters.ts. */
+
+/* Registered so the sky can fade between chapters. The text ramp is not: a
+ * half-faded ramp would put unreadable text on screen for half a second. */
+@property --sky-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #F7E3C4;
+}
+@property --sky-bottom {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #F0C8B4;
+}
+
+:root,
+[data-chapter='home'] {
+  --sky-top: #F7E3C4;
+  --sky-bottom: #F0C8B4;
+  --world-ground: 247 227 196;
+  --world-top: 252 240 220;
+  --world-left: 234 200 172;
+  --world-right: 224 184 162;
+  --world-ink: 51 35 31;
+  --world-body: 71 51 45;
+  --world-muted: 83 57 47;
+  --world-accent: 111 50 31;
+}
+[data-chapter='resume'] {
+  --sky-top: #D9E7E5;
+  --sky-bottom: #B7CAD0;
+  --world-ground: 217 231 229;
+  --world-top: 237 244 241;
+  --world-left: 181 205 205;
+  --world-right: 166 190 196;
+  --world-ink: 24 43 48;
+  --world-body: 38 61 67;
+  --world-muted: 47 70 77;
+  --world-accent: 23 72 80;
+}
+[data-chapter='games'] {
+  --sky-top: #E5DCEC;
+  --sky-bottom: #E3C5CE;
+  --world-ground: 229 220 236;
+  --world-top: 245 239 247;
+  --world-left: 210 196 223;
+  --world-right: 199 181 208;
+  --world-ink: 44 33 53;
+  --world-body: 64 50 75;
+  --world-muted: 73 58 84;
+  --world-accent: 95 44 80;
+}
+[data-chapter='tools'] {
+  --sky-top: #DDE6D3;
+  --sky-bottom: #E8DABF;
+  --world-ground: 221 230 211;
+  --world-top: 244 244 230;
+  --world-left: 195 209 185;
+  --world-right: 179 196 171;
+  --world-ink: 34 45 33;
+  --world-body: 52 66 50;
+  --world-muted: 60 73 56;
+  --world-accent: 51 74 39;
+}
+[data-chapter='posts'] {
+  --sky-top: #F4E9C8;
+  --sky-bottom: #C6C7E2;
+  --world-ground: 244 233 200;
+  --world-top: 251 245 224;
+  --world-left: 202 200 226;
+  --world-right: 187 185 216;
+  --world-ink: 36 36 63;
+  --world-body: 54 54 83;
+  --world-muted: 63 63 92;
+  --world-accent: 62 57 120;
+}
+
+.world-root {
+  transition:
+    --sky-top var(--dur-enter) var(--ease-weighted),
+    --sky-bottom var(--dur-enter) var(--ease-weighted);
+}
+
+/* A light page: the same class names, read the other way up. Solid brass becomes
+ * the accent and text-ink-950 the pale ground, so existing buttons stay readable.
+ * .world-chrome is the site's own furniture (the bar, the map dialog), light even
+ * when the page below it is a dark stage. */
+[data-surface='page'],
+.world-chrome {
+  --ink-50: var(--world-ink);
+  --ink-100: var(--world-ink);
+  --ink-200: var(--world-body);
+  --ink-300: var(--world-body);
+  --ink-400: var(--world-muted);
+  --ink-500: var(--world-muted);
+  --ink-600: var(--world-right);
+  --ink-700: var(--world-right);
+  --ink-800: var(--world-left);
+  --ink-900: var(--world-top);
+  --ink-950: var(--world-ground);
+  --charcoal: var(--world-top);
+  --brass-50: var(--world-ink);
+  --brass-100: var(--world-ink);
+  --brass-200: var(--world-ink);
+  --brass-300: var(--world-accent);
+  --brass-400: var(--world-accent);
+  --brass-500: var(--world-accent);
+  --brass-600: var(--world-accent);
+  --brass-700: var(--world-accent);
+  --brass-800: var(--world-right);
+  --brass-900: var(--world-right);
+  --brass-950: var(--world-left);
+  --white-text: var(--world-ink);
+  color: rgb(var(--world-body));
+}
+
+[data-surface='page'],
+[data-surface='page'] .font-sans,
+.world-chrome {
+  font-family: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* White stays white on a fill that is dark in every theme: Lakers purple, black.
+ * For anything larger, data-tone="dark" on the fill restores the whole dark ramp. */
+[data-surface='page'] :is([class^='bg-[#552583]'], [class*=' bg-[#552583]'], .bg-black, .bg-black\/50, .bg-black\/60, .bg-black\/70, .bg-black\/80) {
+  --white-text: 255 255 255;
+}
+[data-tone='dark'] {
+  color: rgb(var(--ink-100));
+}
+
+/* The layers, back to front: sky, canvas, light, content. Negative z-index inside
+ * an isolated root, so no page needs a z-index of its own to stay on top. The sky
+ * is CSS, so it is there before the canvas and without JavaScript. */
+.world-root:is([data-surface='page'], [data-surface='stage']) {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+}
+.world-root:is([data-surface='page'], [data-surface='stage'])::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+}
+.world-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.world-root:is([data-surface='page'], [data-surface='stage'])::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* The two darkest alphas are SHADE in chapters.ts, where the contrast tests read them. */
+  background:
+    radial-gradient(ellipse at center, rgb(var(--world-ink) / 0) 55%, rgb(var(--world-ink) / 0.03) 100%),
+    linear-gradient(135deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0) 45%, rgb(var(--world-ink) / 0) 45%, rgb(var(--world-ink) / 0.035) 100%);
+}
+/* Walking the world: the page steps aside, out of the Tab order too. */
+.world-content {
+  transition: opacity var(--dur-ui) var(--ease-settle);
+}
+[data-walking] .world-content {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease-exit), visibility 0s var(--dur-ui);
+}
+/* What shows past the end of a rubber-band scroll. */
+html:is([data-surface='page'], [data-surface='stage']) {
+  background-color: var(--sky-top);
+}
+
+/* A page's own backdrop steps aside so the world shows. */
+[data-surface='page'] :is(main, .min-h-screen).bg-ink-950,
+[data-surface='page'] :is(.terrain-page-bg, .terrain-hero) {
+  background: transparent;
+}
+
+/* Panels were tints over a flat dark ground. Over a drawn world they need a body,
+ * or its edges run through the words. */
+[data-surface='page'] :is([class^='bg-ink-900/'], [class*=' bg-ink-900/'], [class^='bg-ink-950/'], [class*=' bg-ink-950/']) {
+  background-color: rgb(var(--world-top) / 0.92);
+}
+
+/* No rounded corners, except where the circle is the thing: dots, avatars, the
+ * ball. A rounded-full with side padding is a pill, and a full-height or clipping
+ * one is a progress bar; those go square. */
+[data-surface='page'] [class*='rounded']:not([class*='rounded-full']),
+[data-surface='page'] [class*='rounded-full']:is([class*='px-'], .h-full, .overflow-hidden) {
+  border-radius: 0;
+}
+
+/* Depth comes from faces, not blur. Focus rings are box-shadows too, so only the
+ * shadow part of Tailwind's stack is emptied. */
+:is([data-surface='page'], .world-chrome) [class*='shadow'] {
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-drop-shadow: drop-shadow(0 0 #0000) !important;
+}
+[data-surface='page'] :is(.tilt-card:hover .card-hover-border, .card-hover-border:focus-visible) {
+  box-shadow: none;
+}
+[data-surface='page'] * {
+  text-shadow: none !important;
+}
+[data-surface='page'] [class*='backdrop-blur'] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Ember is a light for the dark. On a page its pale dots and band would vanish,
+ * so the words themselves show and the glint is a pass of the chapter's accent. */
+[data-surface='page'] .ember > canvas {
+  display: none;
+}
+[data-surface='page'] .ember-lit .ember-text {
+  color: rgb(var(--world-ink));
+}
+[data-surface='page'] .ember-lit .ember-text span {
+  color: rgb(var(--world-accent));
+}
+[data-surface='page'] .ember-glint {
+  --glint-edge: rgb(var(--world-accent));
+  --glint-core: rgb(var(--world-accent));
+}
+
+/* Cloudfall's backstage pieces are pale candy at low opacity, made for the dark. */
+[data-surface='page'] [data-testid='backstage-board'] > div {
+  border-color: rgb(var(--world-right));
+  filter: saturate(1.6) brightness(0.55);
+}
+
+/* ── A stage set into the world ──
+ * Only from 1280px: below that games are full-bleed exactly as before. The mat is
+ * a box-shadow, so it takes no layout. */
+@media (min-width: 1280px) {
+  [data-surface='stage'] .world-content {
+    --stage-inset: clamp(32px, 4vw, 96px);
+    margin: 0 var(--stage-inset) 48px;
+    box-shadow:
+      0 0 0 8px rgb(var(--world-top)),
+      0 0 0 10px rgb(var(--world-right));
+  }
+  /* Backdrops fixed to the viewport (Cloudfall's sky, the puzzle field) would paint
+   * over the world, and overflow can't stop a fixed box. A clip on the page
+   * inside the frame can, whether or not a route transition is moving it. */
+  [data-surface='stage'] .world-content > :has(> .pointer-events-none.fixed.inset-0[aria-hidden]) {
+    clip-path: inset(0);
+  }
+  /* Luminous Flow sizes its canvas to the window and follows clientX. Keep the
+   * canvas on the window's origin and let its frame crop both sides. */
+  [data-surface='stage'] .world-content .w-screen {
+    width: 100%;
+  }
+  [data-surface='stage'] .world-content .w-screen > canvas {
+    left: calc(-1 * var(--stage-inset));
+  }
+}
+
+/* ── IsoCard ──
+ * A level front face with depth running up and to the right at exactly 30°. The
+ * faces are drawn outside the box and take no layout: 14px at most, 7px on a
+ * phone, inside the 16px gutters and gaps every page already has. */
+.iso-card {
+  --iso-depth: 8px;
+  --iso-x: calc(var(--iso-depth) * 0.8660254); /* cos 30° */
+  --iso-y: calc(var(--iso-depth) * 0.5); /* sin 30° */
+  --iso-edge: var(--world-right);
+  position: relative;
+  border: 1px solid rgb(var(--iso-edge));
+  border-radius: 0;
+  background-color: rgb(var(--world-top));
+}
+@media (min-width: 640px) {
+  .iso-card {
+    --iso-depth: 16px;
+  }
+}
+/* A card that is a link, or a list item holding one, lights its edges. Nothing moves. */
+:is(a, button, li).iso-card:hover {
+  --iso-edge: var(--world-accent);
+}
+/* Offsets of 1px step over the border: a pseudo-element is placed from inside it. */
+.iso-card::before,
+.iso-card::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+/* The lit top: the front face's colour, most of the way to white. */
+.iso-card::before {
+  left: -1px;
+  bottom: calc(100% + 1px);
+  width: calc(100% + 2px + var(--iso-x));
+  height: var(--iso-y);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.65)),
+    rgb(var(--world-top));
+  clip-path: polygon(0 100%, var(--iso-x) 0, 100% 0, calc(100% - var(--iso-x)) 100%);
+}
+/* The shaded side. */
+.iso-card::after {
+  left: calc(100% + 1px);
+  top: calc(-1px - var(--iso-y));
+  width: var(--iso-x);
+  height: calc(100% + 2px + var(--iso-y));
+  background: rgb(var(--iso-edge));
+  clip-path: polygon(0 var(--iso-y), 100% 0, 100% calc(100% - var(--iso-y)), 0 100%);
+}
+
+/* ── Print ── The page prints as a document: dark on white, no world. */
+@media print {
+  [data-surface='page'][data-chapter] {
+    --world-ground: 255 255 255;
+    --world-top: 255 255 255;
+    --world-left: 235 235 235;
+    --world-right: 200 200 200;
+    --world-ink: 0 0 0;
+    --world-body: 20 20 20;
+    --world-muted: 60 60 60;
+    --world-accent: 20 20 20;
+    background: #fff;
+  }
+  .world-root::before,
+  .world-root::after,
+  .iso-card::before,
+  .iso-card::after {
+    content: none !important;
+  }
+  .world-canvas,
+  .world-chrome,
+  [data-surface='page'] :is(nav, button, [aria-hidden] img) {
+    display: none !important;
+  }
+  .iso-card {
+    border: 0;
+  }
+  /* Reveal hides what has not been scrolled to; paper has no scroll. */
+  [data-surface='page'] [style*='opacity: 0;'] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  [data-surface='page'] :is(article, li) {
+    break-inside: avoid;
+  }
 }
