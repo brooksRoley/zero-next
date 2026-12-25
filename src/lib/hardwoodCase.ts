@@ -21,7 +21,7 @@ export const LAYERS: Layer[] = [
   {
     name: 'Simulation',
     stack: 'C++17 → WebAssembly (Emscripten, embind)',
-    body: 'Movement, shot odds under a contest, team bonuses and the round itself. Every rule of the autobattler lives here, not in JavaScript.',
+    body: 'Movement, shot odds under a contest, team bonuses and the round itself run here. The shop and economy are JavaScript, in the client.',
     source: SOURCE.engine,
   },
   {
@@ -33,7 +33,7 @@ export const LAYERS: Layer[] = [
   {
     name: 'Ghost boards',
     stack: 'Next.js API routes · Postgres',
-    body: 'The teams you play are boards other people saved. This site’s /api/bball routes store them and hand you one each round.',
+    body: 'The teams you play are boards other people saved, or a built-in team when a round has none yet. This site’s /api/bball routes store them and hand you one each round.',
     source: SOURCE.backend,
   },
   {

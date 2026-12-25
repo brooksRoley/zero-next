@@ -50,7 +50,7 @@ export default function HardwoodAutochess() {
               there&apos;s a reason, and the game shows you what it was.
             </p>
             <p className={P}>
-              A run is 10 rounds against teams other players built. You don&apos;t need fast hands, just a read on
+              A run is 10 rounds against teams other players built, with a house team filling in when there isn&apos;t one. You don&apos;t need fast hands, just a read on
               the matchup.
             </p>
           </div>
