@@ -117,6 +117,7 @@ The Pages Router has grown well past the original handful of routes; below is th
 
 **AI tools**
 - `src/pages/api/tools/ai-gateway.ts` — POST: unified LLM gateway. Routes a chat request to a selected provider/model via the Vercel AI SDK (OpenRouter / OpenAI-compatible providers in `src/lib/ai-providers/`). Rate-limited 30/hr per IP. Backs the Chat Sandbox and Model Arena.
+- `src/pages/api/tools/models.ts` — GET: which registry models are still on OpenRouter's public list (`live`, cached 1 hour) and which have a server key (`ready`). `src/hooks/useAvailableModels.ts` uses it, so the Model Arena and Chat Sandbox only offer models that can be tried; with fewer than two, the arena says it is resting
 - `src/pages/api/tools/generate-profile.ts` — POST: generates an AI character profile from a name + one-liner; sanitizes input/output. Rate-limited 10/hr.
 - `src/pages/api/tools/characters.ts` — Persistence for Chat Sandbox characters
 - `src/pages/api/surf/conditions.ts` — GET `?spot=pipeline|teahupoo|skeleton-bay`: Open-Meteo marine + wind for one fixed spot mapped to BARREL's conditions (`src/lib/barrel/surf.ts`). Server-built URLs, 30-min cache, labeled `typical` fallback, rate-limited 60 / 10 min per IP

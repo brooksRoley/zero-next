@@ -21,7 +21,7 @@ vi.mock("ai", () => ({
   streamText: (...args: unknown[]) => streamTextSpy(...args),
 }));
 
-const VALID_MODEL = "openrouter/nemotron-3-super";
+const VALID_MODEL = "openrouter/nemotron-nano-omni";
 
 function createMockReq(body: unknown, ip = "10.0.0.1"): any {
   return {
@@ -42,6 +42,7 @@ function createMockRes(): any {
     return res;
   };
   res.setHeader = () => res;
+  res.on = res.off = res.writeHead = res.write = res.end = () => res;
   return res;
 }
 

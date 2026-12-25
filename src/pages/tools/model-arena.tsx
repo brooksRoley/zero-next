@@ -8,6 +8,7 @@ import {
   type AIModel,
 } from "src/lib/ai-providers/models";
 import { track } from "src/lib/analytics";
+import { useAvailableModels } from "src/hooks/useAvailableModels";
 
 /* ── Types ── */
 type StoredKeys = {
@@ -282,12 +283,14 @@ function ModelSelector({
   value,
   onChange,
   label,
+  models,
 }: {
+  models: readonly AIModel[];
   value: string;
   onChange: (id: string) => void;
   label?: string;
 }) {
-  const groups = getModelsGroupedByProvider();
+  const groups = getModelsGroupedByProvider(models);
   return (
     <label className="block">
       {label && (
@@ -439,6 +442,18 @@ export default function ModelArena() {
   const abortRef = useRef<AbortController | null>(null);
   const openByokRef = useRef<(() => void) | null>(null);
 
+  // Only models that can answer are offered. With fewer than two there is
+  // nothing to compare, and the arena says so instead of failing on Send.
+  const available = useAvailableModels(byokKeys);
+  const models = available ?? AI_MODELS;
+  const closed = available !== null && available.length < 2;
+  useEffect(() => {
+    if (!available || available.length < 2) return;
+    const ids = available.map((m) => m.id);
+    setModelA((a) => (ids.includes(a) ? a : ids[0]));
+    setModelB((b) => (ids.includes(b) ? b : ids[1]));
+  }, [available]);
+
   // Battle mode state
   const [battleRevealed, setBattleRevealed] = useState(false);
   const [battleModelA, setBattleModelA] = useState("");
@@ -581,7 +596,7 @@ export default function ModelArena() {
   };
 
   const pickRandomModels = (): [string, string] => {
-    const shuffled = [...AI_MODELS].sort(() => Math.random() - 0.5);
+    const shuffled = [...models].sort(() => Math.random() - 0.5);
     const first = shuffled[0];
     const second =
       shuffled.find((m) => m.providerId !== first.providerId) || shuffled[1];
@@ -637,7 +652,7 @@ export default function ModelArena() {
   };
 
   const handleSend = () => {
-    if (!prompt.trim() || isRunning) return;
+    if (!prompt.trim() || isRunning || closed) return;
     // BYOK users run on their own key — no gate. Free-tier users are metered
     // per local day and prompted for an email once they exhaust the allowance.
     if (!hasOwnKey && usage >= dailyAllowance) {
@@ -721,11 +736,18 @@ export default function ModelArena() {
         ))}
       </div>
 
+      {closed && (
+        <p role="status" className="border-b border-[#DED9CE]/10 px-4 py-3 text-sm text-[#E9E3D6]">
+          The arena is resting: fewer than two free models are answering right now. You can still use your own key,
+          under API Keys.
+        </p>
+      )}
+
       {/* Model Selectors (Compare mode only) */}
       {mode === "compare" && (
         <div className="border-b border-[#DED9CE]/10 px-4 py-3 grid grid-cols-2 gap-4">
-          <ModelSelector value={modelA} onChange={setModelA} label="Model A" />
-          <ModelSelector value={modelB} onChange={setModelB} label="Model B" />
+          <ModelSelector value={modelA} onChange={setModelA} models={models} label="Model A" />
+          <ModelSelector value={modelB} onChange={setModelB} models={models} label="Model B" />
         </div>
       )}
 
@@ -734,18 +756,6 @@ export default function ModelArena() {
           <p className="text-sm text-[#E9E3D6]/60">
             Type a prompt and hit Send. Two random models will compete blindly.
           </p>
-          {!Object.values(byokKeys).some(Boolean) && (
-            <p className="text-xs text-amber-400/70">
-              No API keys configured —{" "}
-              <button
-                onClick={() => openByokRef.current?.()}
-                className="underline hover:text-amber-400"
-              >
-                add one in API Keys
-              </button>{" "}
-              (top right) to use Groq, OpenRouter, or Cerebras.
-            </p>
-          )}
         </div>
       )}
 
@@ -833,18 +843,6 @@ export default function ModelArena() {
           <p className="text-sm text-[#E9E3D6]/50">
             Pick two models, type a prompt below, and compare responses.
           </p>
-          {!Object.values(byokKeys).some(Boolean) && (
-            <p className="text-xs text-amber-400/70">
-              Requires an API key —{" "}
-              <button
-                onClick={() => openByokRef.current?.()}
-                className="underline hover:text-amber-400"
-              >
-                add one in API Keys
-              </button>{" "}
-              (top right).
-            </p>
-          )}
         </div>
       )}
 
@@ -862,7 +860,7 @@ export default function ModelArena() {
           />
           <button
             onClick={handleSend}
-            disabled={!prompt.trim() || isRunning}
+            disabled={!prompt.trim() || isRunning || closed}
             className="px-4 py-2 rounded-lg text-sm font-medium bg-[#DED9CE]/30 text-[#DED9CE] hover:bg-[#DED9CE]/40 transition-colors disabled:opacity-40"
           >
             {isRunning ? "Running…" : "Send"}

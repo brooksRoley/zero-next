@@ -37,6 +37,17 @@ function createProviderClient(provider: Provider, apiKey: string) {
   });
 }
 
+/** Long enough for a cold free model, short enough that a visitor is still there. */
+const FIRST_TOKEN_MS = 25_000;
+
+/**
+ * Streams one model's answer, and says whether it produced any.
+ *
+ * streamText never throws: a retired model or a rate limit arrives as an `error`
+ * part inside the stream. Piping it straight to the response sent "200 OK" with
+ * an empty body, so the visitor saw a blank answer and the fallback below never
+ * ran. So nothing is sent until the first piece of text exists.
+ */
 async function tryStream(
   model: AIModel,
   provider: Provider,
@@ -46,28 +57,67 @@ async function tryStream(
   maxTokens: number,
   temperature: number,
   res: NextApiResponse
-): Promise<boolean> {
+): Promise<{ ok: true } | { ok: false; rateLimited: boolean }> {
+  const abort = new AbortController();
+  const onClose = () => abort.abort();
+  res.on("close", onClose);
+  const timer = setTimeout(() => abort.abort(), FIRST_TOKEN_MS);
+  let started = false;
+  let failure: unknown = null;
+
   try {
-    const client = createProviderClient(provider, apiKey);
     const result = streamText({
-      model: client(model.providerModelId),
+      model: createProviderClient(provider, apiKey)(model.providerModelId),
       system: systemPrompt,
       messages,
       maxOutputTokens: maxTokens,
       temperature,
+      maxRetries: 1,
+      abortSignal: abort.signal,
+      onError: () => {}, // logged below, once, without the request body
       onFinish: ({ totalUsage }) =>
         logLlmUsage("ai-gateway", provider.id, model.id, {
           inputTokens: totalUsage.inputTokens,
           outputTokens: totalUsage.outputTokens,
         }),
     });
-    result.pipeTextStreamToResponse(res);
-    return true;
+    for await (const part of result.fullStream) {
+      if (part.type === "error") {
+        failure = part.error;
+        break;
+      }
+      if (part.type !== "text-delta" || !part.text) continue;
+      if (!started) {
+        started = true;
+        clearTimeout(timer);
+        res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+      }
+      res.write(part.text);
+    }
   } catch (err: unknown) {
-    const status = (err as { status?: number })?.status;
-    if (status === 429) return false;
-    throw err;
+    failure = err;
+  } finally {
+    clearTimeout(timer);
+    res.off("close", onClose);
   }
+
+  if (failure || !started) {
+    const status = statusOf(failure);
+    const reason = failure instanceof Error ? failure.message : started ? "stream error" : "no text returned";
+    console.error(`Gateway: ${model.id} failed${status ? ` (${status})` : ""}: ${reason}`);
+    if (!started) return { ok: false, rateLimited: status === 429 };
+    // Half an answer is already out. Cutting the connection is the only way left to say so.
+    res.destroy();
+    return { ok: true };
+  }
+  res.end();
+  return { ok: true };
+}
+
+/** The provider's HTTP status, from the SDK's error or the one it gave up retrying. */
+function statusOf(err: unknown): number | undefined {
+  const e = err as { statusCode?: number; lastError?: { statusCode?: number } } | null;
+  return e?.statusCode ?? e?.lastError?.statusCode;
 }
 
 export default async function handler(
@@ -165,63 +215,20 @@ export default async function handler(
   const maxTok = Math.min(Math.max(maxTokens ?? 2000, 1), 4096);
   const temp = Math.min(Math.max(temperature ?? 0.8, 0), 2);
 
-  try {
-    const success = await tryStream(
-      model,
-      provider,
-      apiKey,
-      systemPrompt,
-      messages,
-      maxTok,
-      temp,
-      res
-    );
-    if (success) return;
-  } catch (err: unknown) {
-    const status = (err as { status?: number })?.status;
-    if (status !== 429) {
-      const message = err instanceof Error ? err.message : "Unknown error";
-      console.error("Gateway error:", message);
-      if (!res.headersSent) {
-        return res.status(502).json({
-          error: "Request failed. The model may be temporarily unavailable.",
-        });
-      }
-      return;
-    }
-  }
+  const first = await tryStream(model, provider, apiKey, systemPrompt, messages, maxTok, temp, res);
+  if (first.ok || res.destroyed) return;
 
-  // 429: try fallback providers
-  const exhausted = [model.providerId];
-  const fallbacks = getFallbackModels(modelId, exhausted);
-
-  for (const fbModel of fallbacks) {
+  // The same model on another provider. A visitor's own key belongs to the
+  // provider they chose, so only the server's keys are used here.
+  for (const fbModel of getFallbackModels(modelId, [model.providerId])) {
     const fbProvider = getProvider(fbModel.providerId);
-    if (!fbProvider) continue;
-    const fbKey = resolveKey(fbModel.providerId, byokHeader);
-    if (!fbKey) continue;
-
-    try {
-      const success = await tryStream(
-        fbModel,
-        fbProvider,
-        fbKey,
-        systemPrompt,
-        messages,
-        maxTok,
-        temp,
-        res
-      );
-      if (success) return;
-    } catch {
-      exhausted.push(fbModel.providerId);
-      continue;
-    }
+    const fbKey = resolveKey(fbModel.providerId);
+    if (!fbProvider || !fbKey) continue;
+    const next = await tryStream(fbModel, fbProvider, fbKey, systemPrompt, messages, maxTok, temp, res);
+    if (next.ok || res.destroyed) return;
   }
 
-  if (!res.headersSent) {
-    return res.status(429).json({
-      error: "All providers rate-limited for this model. Try a different model or wait a moment.",
-    });
-  }
+  return first.rateLimited
+    ? res.status(429).json({ error: `${model.displayName} is busy right now. Try another model, or wait a minute.` })
+    : res.status(502).json({ error: `${model.displayName} didn't answer. Try another model.` });
 }

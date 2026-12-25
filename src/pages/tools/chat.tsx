@@ -8,6 +8,7 @@ import {
 } from "src/lib/ai-providers/models";
 import { assignColor, assignEmoji } from "src/lib/ai-providers/colors";
 import { track } from "src/lib/analytics";
+import { useAvailableModels } from "src/hooks/useAvailableModels";
 
 /* ── Types ── */
 type Character = {
@@ -144,11 +145,12 @@ async function streamCharacterResponse(
   signal?: AbortSignal,
   byokKeys?: StoredKeys
 ): Promise<void> {
-  const model = getModelById(modelId);
+  // A character saved with a model that has since been retired speaks through the default one.
+  const model = getModelById(modelId) ?? AI_MODELS[0];
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  if (model && byokKeys) {
+  if (byokKeys) {
     const providerKey =
       byokKeys[model.providerId as keyof StoredKeys];
     if (providerKey) {
@@ -159,7 +161,7 @@ async function streamCharacterResponse(
   const res = await fetch("/api/tools/ai-gateway", {
     method: "POST",
     headers,
-    body: JSON.stringify({ modelId, systemPrompt, messages }),
+    body: JSON.stringify({ modelId: model.id, systemPrompt, messages }),
     signal,
   });
   if (!res.ok) {
@@ -277,7 +279,9 @@ function AddCharacterModal({
   onCreated,
   existingColors,
   existingEmojis,
+  keys,
 }: {
+  keys: StoredKeys;
   onClose: () => void;
   onCreated: (c: Character) => void;
   existingColors: string[];
@@ -288,7 +292,11 @@ function AddCharacterModal({
   const [modelId, setModelId] = useState(AI_MODELS[0].id);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const modelGroups = getModelsGroupedByProvider();
+  const available = useAvailableModels(keys);
+  useEffect(() => {
+    if (available?.length) setModelId((id) => (available.some((m) => m.id === id) ? id : available[0].id));
+  }, [available]);
+  const modelGroups = getModelsGroupedByProvider(available?.length ? available : AI_MODELS);
 
   const handleCreate = async () => {
     if (!name.trim()) return setError("Give your character a name");
@@ -588,19 +596,9 @@ export default function ChatSandbox() {
   };
 
   const getModelDisplayInfo = (modelIdStr: string) => {
-    const model = getModelById(modelIdStr);
-    if (model) {
-      const providerNames: Record<string, string> = {
-        openrouter: "OpenRouter",
-        groq: "Groq",
-        cerebras: "Cerebras",
-      };
-      return {
-        name: model.displayName,
-        provider: providerNames[model.providerId] || model.providerId,
-      };
-    }
-    return { name: modelIdStr, provider: "" };
+    const model = getModelById(modelIdStr) ?? AI_MODELS[0];
+    const providerNames = { openrouter: "OpenRouter", groq: "Groq", cerebras: "Cerebras" };
+    return { name: model.displayName, provider: providerNames[model.providerId] };
   };
 
   return (
@@ -812,6 +810,7 @@ export default function ChatSandbox() {
       {/* Modal */}
       {showModal && (
         <AddCharacterModal
+          keys={byokKeys}
           onClose={() => setShowModal(false)}
           onCreated={handleCharacterCreated}
           existingColors={characters.map((c) => c.color)}
