@@ -4,6 +4,7 @@ import SkyBackdrop from 'src/components/games/cloudfall/SkyBackdrop'
 import styles from 'src/components/games/cloudfall/Cloudfall.module.css'
 import ControlsKey from 'src/components/games/cloudfall/ControlsKey'
 import { KEYS, PAUSE_KEYS, RESTART_KEY, type Action } from 'src/lib/games/cloudfall/controls'
+import { diffPadInputs, heldPadInputs, type PadCommand } from 'src/lib/games/cloudfall/gamepad'
 import { drawBoard, drawPreview, FLASH_MS, OUTLINE, type Flash } from 'src/components/games/cloudfall/paint'
 import {
   LINES_PER_LEVEL,
@@ -389,6 +390,36 @@ export default function CloudfallPage() {
       drawBoard(ctx, stateRef.current, cell, flashRef.current, now)
     })
   }, [cell, commit])
+
+  // A game controller, read once per frame (the Gamepad API has no events for buttons).
+  // The same actions as the keyboard go through `press` and `release`.
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return
+    let prev: ReadonlyMap<string, PadCommand> = new Map()
+    return startFrameClock(() => {
+      const pad = Array.from(navigator.getGamepads()).find((g) => g && g.connected && g.mapping === 'standard')
+      const next = pad
+        ? heldPadInputs({ buttons: pad.buttons.map((b) => b.pressed), axes: pad.axes })
+        : new Map<string, PadCommand>()
+      const { pressed, released } = diffPadInputs(prev, next)
+      prev = next
+      for (const id of released) release(id)
+      for (const [id, command] of pressed) {
+        touchRef.current = false
+        const status = stateRef.current.status
+        if (command === 'pause') {
+          if (status === 'playing' || status === 'paused') pause()
+          else if (status === 'ready') press('hard', id)
+        } else if (command === 'restart') {
+          if (status !== 'over' || performance.now() - overAtRef.current >= OVER_GRACE_MS) restart()
+        } else if (status === 'over') {
+          if (command === 'hard' && performance.now() - overAtRef.current >= OVER_GRACE_MS) newGame()
+        } else {
+          press(command === 'start' ? 'hard' : command, id)
+        }
+      }
+    })
+  }, [press, release, pause, restart, newGame])
 
   // Keyboard, and pausing when the tab is hidden.
   useEffect(() => {
