@@ -417,6 +417,8 @@ export default function GoPage() {
     >
       <Head>
         <title>Go | Brooks Roley</title>
+        <meta property="og:title" content="Go | Brooks Roley" key="og:title" />
+        <meta property="og:description" content="Learn and play the ancient game of Go. 9×9, 13×13, or 19×19 boards. Chinese rules with komi, handicap, and dead-stone marking." key="og:description" />
         <meta name="description" content="Learn and play the ancient game of Go. 9×9, 13×13, or 19×19 boards. Chinese rules with komi, handicap, and dead-stone marking." />
       </Head>
 

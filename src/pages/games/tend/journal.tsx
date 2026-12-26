@@ -67,6 +67,7 @@ export default function JournalPage() {
     <main className="min-h-screen bg-ink-950 font-sans text-ink-100">
       <Head>
         <title>The Journal — Tend | Brooks Roley</title>
+        <meta property="og:description" content="Tend's field guide: crops people shaped by selection, wild species adapted to their place, and the chain reactions you set off in the Watershed." key="og:description" />
         <meta
           name="description"
           content="Tend's field guide: crops people shaped by selection, wild species adapted to their place, and the chain reactions you set off in the Watershed."

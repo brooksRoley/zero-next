@@ -14,6 +14,7 @@ export default function Basketball() {
     <main className="min-h-screen bg-ink-950 text-ink-100">
       <Head>
         <title>Basketball | Brooks Roley</title>
+        <meta property="og:description" content="Basketball games, NBA tools and the systems behind them, built by Brooks Roley." key="og:description" />
         <meta
           name="description"
           content="Basketball games, NBA tools and the systems behind them, built by Brooks Roley."

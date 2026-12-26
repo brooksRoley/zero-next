@@ -395,6 +395,8 @@ export default function Theater() {
     <main className="min-h-screen bg-ink-950 text-white font-sans">
       <Head>
         <title>The Zero Theater | Brooks Roley</title>
+        <meta property="og:title" content="The Zero Theater | Brooks Roley" key="og:title" />
+        <meta property="og:description" content="The games of brooksroley.com, staged as productions — duels, trials, seasons, and intermission pieces. Every piece framed, every seat free." key="og:description" />
         <meta
           name="description"
           content="The games of brooksroley.com, staged as productions — duels, trials, seasons, and intermission pieces. Every piece framed, every seat free."

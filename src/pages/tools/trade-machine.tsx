@@ -710,6 +710,8 @@ export default function TradeMachinePage() {
     <div className="min-h-screen bg-[#0a0e16] text-slate-200">
       <Head>
         <title>{`NBA Salary Cap & Trade Machine — ${CAP_SEASON_LABEL} | Brooks Roley`}</title>
+        <meta property="og:title" content={`NBA Salary Cap & Trade Machine — ${CAP_SEASON_LABEL} | Brooks Roley`} key="og:title" />
+        <meta property="og:description" content="Every NBA team's payroll against the cap, tax, and aprons — plus a CBA-rules trade machine, the draft-pick legalese, and where the cap is headed." key="og:description" />
         <meta
           name="description"
           content="Every NBA team's payroll against the cap, tax, and aprons — plus a CBA-rules trade machine, the draft-pick legalese, and where the cap is headed."

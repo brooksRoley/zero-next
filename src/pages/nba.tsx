@@ -373,7 +373,9 @@ export default function NbaExplorer() {
     // to the fallback node, fetched it, and left its stale response rendered
     // under the real node once the URL→node sync caught up.
     const qNode = new URLSearchParams(window.location.search).get("node");
-    const initialNode = qNode && apiMap[qNode] ? qNode : "last_night";
+    // League Lens reads our own database. Last night's games calls stats.nba.com,
+    // which times out from the server, so it is never the first thing anyone sees.
+    const initialNode = qNode && apiMap[qNode] ? qNode : "league_lens";
     navigateTo(initialNode, { updateUrl: false });
     const ticker = setInterval(() => setTick((n) => n + 1), 30000);
     return () => { window.removeEventListener("resize", handleResize); clearInterval(ticker); };
@@ -526,6 +528,9 @@ export default function NbaExplorer() {
     <>
       <Head>
         <title>NBA API Explorer | Brooks Roley</title>
+        <meta property="og:title" content="NBA API Explorer | Brooks Roley" key="og:title" />
+        <meta name="description" content="Explore NBA players, teams, standings and league-wide outliers, live from public data." />
+        <meta property="og:description" content="Explore NBA players, teams, standings and league-wide outliers, live from public data." key="og:description" />
       </Head>
 
       <style jsx global>{`
