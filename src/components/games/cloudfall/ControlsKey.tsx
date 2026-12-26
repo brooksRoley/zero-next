@@ -1,11 +1,12 @@
 import { useId } from 'react'
 import { KEYBOARD_LEGEND, TOUCH_LEGEND, keyCap } from 'src/lib/games/cloudfall/controls'
+import { padLegend } from 'src/lib/games/cloudfall/gamepad'
 import { OUTLINE } from './paint'
 
 /** The "how to play" key: every control, grouped into playing a piece and running the game. */
 export default function ControlsKey({ touch, className = '' }: { touch: boolean; className?: string }) {
   const id = useId()
-  const groups = touch ? TOUCH_LEGEND : KEYBOARD_LEGEND
+  const groups = touch ? TOUCH_LEGEND : [...KEYBOARD_LEGEND, ...padLegend()]
   return (
     <section
       aria-labelledby={id}
