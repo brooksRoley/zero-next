@@ -260,6 +260,8 @@ export default function NbaAccuracy() {
     <main className="min-h-screen bg-[#0a0e16] text-slate-100 font-sans">
       <Head>
         <title>NBA Prediction Accuracy | Brooks Roley</title>
+        <meta property="og:title" content="NBA Prediction Accuracy | Brooks Roley" key="og:title" />
+        <meta property="og:description" content="How a spread-prediction model performs against the Vegas line — cover rate, MAE, and a rolling cover-rate trend." key="og:description" />
         <meta
           name="description"
           content="How a spread-prediction model performs against the Vegas line — cover rate, MAE, and a rolling cover-rate trend."
@@ -311,15 +313,15 @@ export default function NbaAccuracy() {
         {!loading && !error && !stats && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/40 px-5 py-12 text-center text-slate-400">
             {timedOut
-              ? "Results are taking longer than expected. Predictions settle nightly — check back after tonight's games."
-              : "No settled predictions yet. Predictions settle nightly — check back after tonight's games."}
+              ? "Results are taking longer than expected. Try again in a minute."
+              : "No predictions to grade yet: the model isn't running on live games right now."}
           </div>
         )}
 
         {!loading && !error && stats && stats.totalPredictions === 0 && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/40 px-5 py-12 text-center text-slate-400">
-            No settled predictions yet. Predictions settle nightly — check back
-            after tonight&apos;s games.
+            No predictions to grade yet: the model isn&apos;t running on live games
+            right now.
           </div>
         )}
 

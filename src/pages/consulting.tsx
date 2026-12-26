@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import Reveal from 'src/components/Reveal'
+import IsoCard from 'src/components/world/IsoCard'
 import { track } from 'src/lib/analytics'
 import { WORK_DESCRIPTION, WORK_INTRO, WORK_THESIS } from 'src/lib/narrative'
 import { route } from 'src/lib/routes'
@@ -128,9 +129,10 @@ export default function Work() {
     track('cta_click', { page: '/consulting', metadata: { location }, beacon: true })
 
   return (
-    <main className="min-h-screen bg-ink-950 text-ink-100">
+    <main className="min-h-screen text-ink-100">
       <Head>
         <title>Work | Brooks Roley</title>
+        <meta property="og:description" content={WORK_DESCRIPTION} key="og:description" />
         <meta
           name="description"
           content={WORK_DESCRIPTION}
@@ -139,54 +141,55 @@ export default function Work() {
         <meta property="og:url" content="https://www.brooksroley.com/consulting" key="og:url" />
       </Head>
 
-      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-20">
-        <Link href="/" className="text-sm text-ink-400 transition-colors hover:text-ink-200">
+      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-20 xl:ml-[5vw]">
+        <Link href="/" className="block w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-sm text-ink-300 transition-colors hover:text-ink-100">
           &larr; Home
         </Link>
 
-        <header className="mt-10 max-w-3xl">
+        <IsoCard as="header" className="mt-8 max-w-3xl p-6 sm:p-10">
           <Reveal>
-            <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl">Work</h1>
+            <h1 className="text-4xl font-semibold tracking-tight text-ink-50 sm:text-5xl">Work</h1>
           </Reveal>
           <Reveal delay={80}>
-            <p className="mt-5 text-xl font-medium leading-snug text-white">{WORK_THESIS}</p>
+            <p className="mt-5 text-xl font-medium leading-snug text-ink-50">{WORK_THESIS}</p>
             <p className="mt-4 text-lg leading-relaxed text-ink-200">{WORK_INTRO}</p>
           </Reveal>
           <Reveal delay={140}>
-            <p className="mt-4 text-sm text-ink-400">
+            <p className="mt-4 text-sm text-ink-300">
               Open to full-time roles, and to select contract work.
             </p>
           </Reveal>
-        </header>
+        </IsoCard>
 
         <section aria-labelledby="domains" className="mt-16">
-          <h2 id="domains" className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-400">
+          <h2 id="domains" className="w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-brass-400">
             Across industries
           </h2>
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {DOMAINS.map((d) => {
               const body = (
                 <>
                   <p className="text-xs font-medium uppercase tracking-wider text-brass-300">{d.domain}</p>
-                  <p className="mt-3 font-semibold text-white">{d.org}</p>
-                  <p className="text-sm text-ink-400">
+                  <p className="mt-3 font-semibold text-ink-50">{d.org}</p>
+                  <p className="text-sm text-ink-300">
                     {d.role} &middot; {d.dates}
                   </p>
                   <p className="mt-3 text-sm leading-relaxed text-ink-200">{d.line}</p>
                 </>
               )
-              const card = 'block h-full rounded-xl border border-ink-700 bg-charcoal p-5'
+              const card = 'block h-full p-5'
               return (
                 <li key={d.org}>
                   {d.href ? (
-                    <Link
+                    <IsoCard
+                      as={Link}
                       href={d.href}
-                      className={`${card} transition-colors hover:border-brass-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-400`}
+                      className={`${card} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-400`}
                     >
                       {body}
-                    </Link>
+                    </IsoCard>
                   ) : (
-                    <div className={card}>{body}</div>
+                    <IsoCard className={card}>{body}</IsoCard>
                   )}
                 </li>
               )
@@ -194,11 +197,11 @@ export default function Work() {
           </ul>
         </section>
 
-        <section aria-labelledby="builds" className="mt-16">
+        <IsoCard as="section" aria-labelledby="builds" className="mt-16 p-6 sm:p-10">
           <h2 id="builds" className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-400">
             Computer science and game design
           </h2>
-          <p className="mt-3 text-sm text-ink-400">
+          <p className="mt-3 text-sm text-ink-300">
             Grouped by the idea each one is built on. Every game on the site is also in the{' '}
             <Link href={route('theater').href} className="text-brass-300 hover:text-brass-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-400">
               Theater
@@ -215,7 +218,7 @@ export default function Work() {
                       href={b.href}
                       className="group grid gap-2 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-400 sm:grid-cols-[14rem_1fr] sm:gap-8"
                     >
-                      <span className="font-semibold text-white transition-colors group-hover:text-brass-300">
+                      <span className="font-semibold text-ink-50 transition-colors group-hover:text-brass-300">
                         {b.title}
                       </span>
                       <span className="text-sm leading-relaxed text-ink-200">{b.cs}</span>
@@ -225,9 +228,9 @@ export default function Work() {
               </ul>
             </div>
           ))}
-        </section>
+        </IsoCard>
 
-        <footer className="mt-16 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+        <footer className="mt-12 flex w-fit border border-ink-700 bg-ink-900 px-4 py-3 flex-wrap items-center gap-x-6 gap-y-3 text-sm">
           <Link
             href={route('intake').href}
             onClick={() => contactClick('work_contact')}

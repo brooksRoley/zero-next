@@ -24,7 +24,7 @@ Personal portfolio platform built with Next.js 16 (Pages Router), TypeScript, Ta
 The Pages Router has grown well past the original handful of routes; below is the current map grouped by purpose.
 
 **Portfolio / funnel**
-- `/` (`src/pages/index.tsx`) — The dive (2026-12-01): you land at the surface (name, headline, availability, one row of links) on a wave-lined waterline. Scroll down and the camera sinks through the sea's light zones (selected work, experience, lately) to the floor (contact); scroll up and it rises through cloud (games) to space. Model, palette and gauge readings in `src/lib/deepDive.ts` (`deepDive.test.ts` holds every zone's copy to WCAG AA against the drawn world); drawing in `src/components/DeepDiveField.tsx`; the right-edge altimeter is `src/components/DepthGauge.tsx`. The sky mounts after hydration so the server-rendered page starts at the surface. Day/night toggle remembered per browser; the site nav is hidden on `/` only (`_app.tsx`). No "Senior Software Engineer" title anywhere in headline copy (Brooks, 2026-12-01; `seoPositioning.test.ts`)
+- `/` (`src/pages/index.tsx`) — The home level (2026-12-25; design: `docs/isometric-world.md`): seven floors of one isometric structure drawn by the shared world canvas. The hero (name, headline, availability, one row of links) is first in the HTML, the tab order and the screen; below it come selected work, experience, lately and contact, then clouds (games) and space. Zones, copy and gauge readings live in `src/lib/deepDive.ts` (`deepDive.test.ts` holds the copy to WCAG AA); the right-edge gauge is `src/components/DepthGauge.tsx`. No "Senior Software Engineer" title anywhere in headline copy (Brooks, 2026-12-01; `seoPositioning.test.ts`)
 - `/consulting` (`src/pages/consulting.tsx`) — **Work**: the work by domain (robotics, sustainability, healthcare, finance, insurance, ecology) and the computer science behind the games. No prices, no form, no sticky CTA (2026-10-23). `/api/consulting/leads` and `/checkout` remain but nothing on the site calls them
 - `/intake` (`src/pages/intake.jsx`) — Contact: email, LinkedIn and Calendly links only. Nothing is uploaded or stored (see Security & privacy)
 - `/funding` — **retired 2026-10-23** (redirects to `/`). No tip jar, no "support development" links, no mention of AI tokens or server bills. The replacement is `src/components/UpdatesCard.tsx`, a brief, optional, one-time "want a note when something new goes up?" card, and it is **switched off** (`UPDATES_CARD_ENABLED = false`). Do not re-add a tip jar, a funding route or a money ask on any page; `src/lib/__tests__/noTipJar.test.ts` fails if one comes back. Turning the card on is the owner's call.
@@ -61,7 +61,7 @@ The Pages Router has grown well past the original handful of routes; below is th
 - `/games/cloudfall` (`src/pages/games/cloudfall.tsx`) — Cloudfall: an original falling-block game (WASD + space) over a layered ridge-and-sky backdrop. Rules live in `src/lib/games/cloudfall/engine.ts` (pure, tested); drawing in `src/components/games/cloudfall/`. Design note: `docs/cloudfall.md`. Best score stays in this browser
 - `/games/barrel` (`src/pages/games/barrel.tsx`) — BARREL: a 2D surfing game in C++20 compiled to WebAssembly (Emscripten). The game loop, Box2D 2.4.1 physics and the WebGL2 drawing run in the module (`native/barrel/src/`); the wave is a Gerstner profile whose lip folds into a tube, rebuilt into a `b2ChainShape` every 1/60 s from pooled memory. `window.SetGlobalSurfConditions(height, period, wind, breakType)` is an Emscripten binding; the page feeds it from `/api/surf/conditions` (Open-Meteo, free). The committed build lives in `public/barrel/`; rebuild with `native/barrel/build.sh` (needs `emcc`), and `src/lib/barrel/__tests__/build.test.ts` fails if the C++ changed without a rebuild. Design note: `docs/barrel.md`
 - `/games/read-and-react` (`src/pages/games/read-and-react.tsx`) — Read & React: basketball game-theory puzzle; find the mixed strategy that beats an adaptive defense (exact minimax solver sets par). The defense keeps a scouting report on you between visits (`src/lib/games/readreact/scouting.ts`, decayed play-call counts) and opens each series leaning on your habits; the equilibrium mix still earns par against every scheme
-- `/games/hardwood` (`src/pages/games/hardwood.tsx`) — Hardwood Autochess: NBA auto-battler — draft a squad on a 5×5 court, pick schemes, fight ghost boards over 10 rounds
+- `/games/hardwood` (`src/pages/games/hardwood.tsx`) — Hardwood Autochess: NBA auto-battler — draft a squad on a 5×5 court, pick schemes, fight ghost boards over 10 rounds. The page leads with what it is, why play and a first-run walkthrough (Brooks, 2026-12-25: explain how and why to play, not how it's built); the build notes and sizes sit last under `#hw-architecture` / `#hw-measured`, which the homepage links to. Words live in `src/lib/hardwoodCase.ts` and must match BballTactics `client/game/economy.js` and `howToPlay.js`
 - `/games/moments` (`src/pages/games/moments.tsx`) — Playoff Moments: famous NBA plays frozen one beat early, replayed as court shape-and-speed click puzzles
 - `/games/shootaround` (`src/pages/games/shootaround.tsx`) — Shootaround: a daily quest of five stations. Puzzles built from Hardwood's rules and roster, Pass & Cut boards and Read & React matrices teach a hash map, knapsack DP, min cut and matrix × vector; the fifth station is a real Hardwood round, detected from Hardwood's `tactics_mastery` save. Seeded per day, local streak. Design note: `docs/shootaround.md`
 - `/theater` (`src/pages/theater.tsx`) — See Portfolio/funnel; the games gallery that indexes all of the above
@@ -78,7 +78,8 @@ The Pages Router has grown well past the original handful of routes; below is th
 ### Components
 
 **Shared / layout**
-- `src/components/NavHeader.jsx` — Site navigation header
+- `src/lib/world/` + `src/components/world/` — The isometric world behind every public page (`docs/isometric-world.md`): `chapters.ts` (palettes; which pages are `page`, `stage` or `plain`), `level.ts` (one platform per internal route; a new route needs one or a test fails), `draw.ts` + `WorldCanvas.tsx` (Canvas 2D, no frames while still), `store.ts`, `WorldNav.tsx` (the site `<nav>`, minimap and level select), `roam.ts` + `WorldWalk.tsx` (arrow-key walking and the "light the lanterns" game; `page` surfaces only, so games keep their arrow keys)
+- `src/components/NavHeader.jsx` — Site navigation header on `plain` surfaces (login, admin, unfinished pages); everywhere else it is `WorldNav`
 - `src/components/layout.js` — Minimal container wrapper (not widely used)
 - `src/components/TiltCard.tsx` — Cursor-tracking 3D tilt card with radial glow border and specular highlight (not currently on a page; kept as an instrument)
 - `src/components/Reveal.jsx` — Scroll-triggered reveal animation wrapper
@@ -117,6 +118,7 @@ The Pages Router has grown well past the original handful of routes; below is th
 
 **AI tools**
 - `src/pages/api/tools/ai-gateway.ts` — POST: unified LLM gateway. Routes a chat request to a selected provider/model via the Vercel AI SDK (OpenRouter / OpenAI-compatible providers in `src/lib/ai-providers/`). Rate-limited 30/hr per IP. Backs the Chat Sandbox and Model Arena.
+- `src/pages/api/tools/models.ts` — GET: which registry models are still on OpenRouter's public list (`live`, cached 1 hour) and which have a server key (`ready`). `src/hooks/useAvailableModels.ts` uses it, so the Model Arena and Chat Sandbox only offer models that can be tried; with fewer than two, the arena says it is resting
 - `src/pages/api/tools/generate-profile.ts` — POST: generates an AI character profile from a name + one-liner; sanitizes input/output. Rate-limited 10/hr.
 - `src/pages/api/tools/characters.ts` — Persistence for Chat Sandbox characters
 - `src/pages/api/surf/conditions.ts` — GET `?spot=pipeline|teahupoo|skeleton-bay`: Open-Meteo marine + wind for one fixed spot mapped to BARREL's conditions (`src/lib/barrel/surf.ts`). Server-built URLs, 30-min cache, labeled `typical` fallback, rate-limited 60 / 10 min per IP
@@ -198,9 +200,9 @@ The Pente game (`/posts/pente`, `/posts/pente-puzzles`) is the site's flagship g
 Premium puzzle and competitive tiers are shelved. Build the free game to be worth returning to.
 
 ### Styling
-- Tailwind CSS is primary; `src/styles/globals.css` has global resets and the `.terrain-*` backgrounds the home and resume pages share
+- Tailwind CSS is primary; `src/styles/globals.css` has global resets and the `.terrain-*` backgrounds some game and tool pages use
 - `src/styles/GameBoard.css` has game-specific styles and keyframe animations used by BallButton and the Pente board
-- Resume page uses `.terrain-page-bg` with Brooks's signature (`public/BRLogoTransparent.png`) as a faint watermark
+- Colour: `ink`, `brass` and `charcoal` read CSS variables. On a `page` surface the chapter flips them to dark text on light ground, so use the tokens, not hex (`docs/isometric-world.md`)
 
 ### Component imports
 Internal components use the `src/` path alias (e.g., `import ScoreBoard from 'src/components/Scoreboard.js'`), configured in `tsconfig.json`.

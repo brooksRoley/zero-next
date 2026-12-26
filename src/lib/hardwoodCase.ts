@@ -1,12 +1,16 @@
-// The Hardwood case study on /games/hardwood: how it's built, what was
-// measured, how it's played and where the code is. Every line is a fact from
-// the BballTactics repo or the bundle in public/hardwood/. The sizes are
-// checked against the shipped files by __tests__/hardwoodCase.test.ts, so a
-// rebuild that changes them fails until this file is updated.
+// The words on /games/hardwood. The page leads with how and why to play
+// (Brooks, 2026-12-25: "a better explainer about how and why to play rather
+// than how it's built"); the build notes sit at the bottom for whoever wants them.
+//
+// Every rule below comes from BballTactics `client/game/economy.js`,
+// `howToPlay.js` and `schemes.json` at the commit in public/hardwood/SOURCE_COMMIT.txt.
+// Re-check them when public/hardwood/ is rebuilt. The sizes are checked against
+// the shipped files by __tests__/hardwoodCase.test.ts, so a rebuild that changes
+// them fails until this file is updated.
 
 export const SOURCE = {
   game: 'https://github.com/brooksRoley/BballTactics',
-  engine: 'https://github.com/brooksRoley/BballTactics/tree/main/include',
+  engine: 'https://github.com/brooksRoley/shared-core',
   launcher: 'https://github.com/brooksRoley/BballTactics/tree/main/launcher',
   backend: 'https://github.com/brooksRoley/zero-next/tree/main/src/pages/api/bball',
 } as const
@@ -17,25 +21,25 @@ export const LAYERS: Layer[] = [
   {
     name: 'Simulation',
     stack: 'C++17 → WebAssembly (Emscripten, embind)',
-    body: 'Movement, shot probability under contest, synergies and the round state machine. The browser calls one game-manager API; no game rule lives in JavaScript.',
+    body: 'Movement, shot odds under a contest, team bonuses and the round itself run here. The shop and economy are JavaScript, in the client.',
     source: SOURCE.engine,
   },
   {
     name: 'Client',
     stack: 'Vue 3 · PixiJS 8 · Vite',
-    body: 'Vue owns the shop, the planning board and the menus. PixiJS draws the court each frame from the engine’s state. Drag-and-drop uses pointer events, so the same code serves mouse and touch.',
+    body: 'Vue runs the shop, the board and the menus. PixiJS draws the court every frame from the engine’s state.',
     source: SOURCE.game,
   },
   {
     name: 'Ghost boards',
     stack: 'Next.js API routes · Postgres',
-    body: 'Each round you fight a board another player saved. This site’s /api/bball routes start runs, store boards and hand back an opponent, served same-origin with no CORS in the path.',
+    body: 'The teams you play are boards other people saved, or a built-in team when a round has none yet. This site’s /api/bball routes store them and hand you one each round.',
     source: SOURCE.backend,
   },
   {
     name: 'Launcher',
     stack: 'Electron · React · TypeScript',
-    body: 'A desktop launcher that installs, patches and rolls back the game. Files split on content-defined chunk boundaries, so an edit changes only the chunks it touches. Every chunk is hash-verified and an interrupted update resumes.',
+    body: 'A desktop app that installs, patches and rolls back the game. It downloads only the pieces of a file that changed, checks each one, and picks up where it left off if an update is cut short.',
     source: SOURCE.launcher,
   },
 ]
@@ -53,15 +57,33 @@ export const BUNDLE: Measure[] = [
 export const LAUNCHER_UPDATE = {
   changedKB: 16,
   totalMB: 1.07,
-  note: 'A one-line change downloads 16 KB of the 1.07 MB build (1.5%), measured on a smoke run of the real game. A forced chunk cut at 4× the average size once turned that into 160 KB; a test now catches it.',
+  note: 'Measured on a test run of the real game. A bad chunk boundary once turned that into 160 KB, and a test now catches it.',
 }
 
-export const NOT_MEASURED = 'Frame time on a mid-range phone, and time to first interaction. Those come next.'
+export const NOT_MEASURED = 'frame time on a mid-range phone, and how long until you can first click.'
 
-export const CONTROLS: [string, string][] = [
-  ['Draft and placement', 'Mouse or touch. Drag players between the bench and the 5×5 court.'],
-  ['Full Court (5v5 live)', 'Desktop: right-click to move, left-click to pass, Space to shoot, Q W E R for abilities. Phone: tap to move, tap a teammate to pass.'],
-  ['Sound', 'Starts muted here. The speaker button in the game turns it on.'],
+/** Your first run, in the order you'll do it. */
+export const FIRST_RUN: [string, string][] = [
+  ['Press Run It', 'Your first round is guided. Coach Miller walks you through the shop and the court.'],
+  ['Buy players', 'The shop shows five each round. Tap one to buy it. You start with 10 gold, and a reroll costs 2.'],
+  ['Put them on the court', 'Drag or tap them onto the 5×5 grid. You get three spots at first, four in round 3 and all five from round 5. Where they stand is where they start.'],
+  ['Call the play', 'Pick an offense and lock in. Then you get a look at the team you’re playing and pick a defense for them.'],
+  ['Watch it play out', 'Your players run the game on their own. Win and you move on. Lose and it costs 8 to 20 of your 100 HP, depending on how badly.'],
+]
+
+/** Small things that change how you play. */
+export const TIPS: string[] = [
+  'Gold you don’t spend earns interest: 1 for every 10 you hold, up to 5 a round. Win or loss streaks pay extra too.',
+  'Three copies of the same player merge into a two-star version with much better stats.',
+  'Two players from the same NBA team get a bonus. So do three good shooters on the floor together.',
+  'Selling a player gives back everything you paid, so trying things out is cheap.',
+]
+
+/** The other ways in, from the game's own menu. */
+export const MODES: [string, string][] = [
+  ['Shootaround', 'Pick any five and watch them scrimmage. No HP, no gold, nothing to lose.'],
+  ['Film Room', 'Coach Miller’s daily tactics puzzles, for practicing reads without risking a run.'],
+  ['Full Court', 'The same players, live, and you control one. On a computer: right-click to move, left-click to pass, Space to shoot, Q W E R for abilities. On a phone: tap to move, tap a teammate to pass.'],
 ]
 
 export const kb = (bytes: number) => `${Math.round(bytes / 1000)} KB`

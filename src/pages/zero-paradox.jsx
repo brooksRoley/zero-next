@@ -1,6 +1,7 @@
 // @ts-check
 import { useState } from 'react'
 import Head from 'next/head'
+import { SITE_ORIGIN } from 'src/lib/routes'
 import Link from 'next/link'
 import PreText from 'src/components/PreText'
 
@@ -166,7 +167,7 @@ export default function ZeroParadox() {
         <meta name="description" content="Support games, tools, and technology built at the edge of what's possible." />
         <meta property="og:title" content="Zero Paradox LLC" key="og:title" />
         <meta property="og:description" content="Support games, tools, and technology built at the edge of what's possible." key="og:description" />
-        <meta property="og:image" content="/cover.png" key="og:image" />
+        <meta property="og:image" content={`${SITE_ORIGIN}/cover.png`} key="og:image" />
         <meta name="twitter:card" content="summary_large_image" />
       </Head>
 

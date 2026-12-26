@@ -18,6 +18,8 @@ export default function GoLearnHub() {
     <div className="min-h-screen bg-ink-950 text-white">
       <Head>
         <title>Learn Go | Brooks Roley</title>
+        <meta property="og:title" content="Learn Go | Brooks Roley" key="og:title" />
+        <meta property="og:description" content="Learn Go from scratch — interactive lessons covering liberties, captures, life and death, and territory." key="og:description" />
         <meta name="description" content="Learn Go from scratch — interactive lessons covering liberties, captures, life and death, and territory." />
       </Head>
 

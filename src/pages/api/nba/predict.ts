@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { fetchStats } from "src/lib/nba/client";
 import { cached } from "src/lib/nba/cache";
 import { currentNbaSeason, currentSeasonType } from "src/lib/nba/season";
+import { sendApiError } from "src/lib/apiError";
 
 const HOME_COURT_ADJ = 3.0;
 
@@ -85,7 +86,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    return res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/predict");
   }
 }

@@ -141,7 +141,7 @@ describe("GET /api/nba/players", () => {
     const res = createMockRes();
     await handler(createMockReq(), res);
     expect(res._status).toBe(503);
-    expect(res._json.error).toContain("refused");
+    expect(res._json.error).not.toContain("refused");
   });
 
   it("handles an empty table", async () => {

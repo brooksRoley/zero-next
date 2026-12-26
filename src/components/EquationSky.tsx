@@ -9,6 +9,7 @@ import {
   juliaC,
   juliaEscape,
   lissajous,
+  PARAMS,
   plasma,
   rose,
   sampleCurve,
@@ -23,7 +24,8 @@ import { fitCanvas } from 'src/lib/ui/canvas'
 import { startFrameClock } from 'src/lib/ui/frameClock'
 
 // The home page's space zone: eight equations, each fed a clock, drawn as a
-// small gallery (2026-12-20). The math is in src/lib/mathCurves.ts.
+// small gallery inside the Space card (2026-12-20; moved onto the 2026-12-25
+// home on 2026-12-26). The math and the printed formulas are in src/lib/mathCurves.ts.
 //
 // Kept light for phones: canvas 2D, ~30 fps, one shared frame loop, the two
 // per-pixel fields (plasma, Julia) drawn small and scaled up. The loop runs
@@ -75,12 +77,10 @@ function strokeCurve(
   pts: Point[],
   hue: number,
   span: number,
-  { fill = 0.84, rotate = 0, reach = extent(pts) || 1 } = {},
+  { fill = 0.84, reach = extent(pts) || 1 } = {},
 ) {
   const half = size / 2
   const scale = (half * fill) / reach
-  const cos = Math.cos(rotate)
-  const sin = Math.sin(rotate)
   const chunk = 24
   ctx.globalCompositeOperation = 'lighter'
   ctx.lineCap = 'round'
@@ -97,8 +97,8 @@ function strokeCurve(
       const end = Math.min(pts.length - 1, i + chunk)
       for (let j = i; j <= end; j++) {
         const [x, y] = pts[j]
-        const px = half + (x * cos - y * sin) * scale
-        const py = half - (x * sin + y * cos) * scale
+        const px = half + x * scale
+        const py = half - y * scale
         if (j === i) ctx.moveTo(px, py)
         else ctx.lineTo(px, py)
       }
@@ -131,34 +131,37 @@ function drawTile(tile: Tile, t: number, fields: Fields, still: boolean) {
   switch (id) {
     case 'lissajous': {
       clear(ctx, size)
-      const pts = sampleCurve((s) => lissajous(s, 3, 4, t * 0.5), TAU, 420)
+      const { a, b, rate } = PARAMS.lissajous
+      const pts = sampleCurve((s) => lissajous(s, a, b, rate * t), TAU, 420)
       strokeCurve(ctx, size, pts, hue, 220, { reach: 1 })
       return
     }
     case 'rose': {
       clear(ctx, size)
-      const k = 2.5 + 1.5 * Math.sin(t * 0.06)
+      const { rate, kMin, kMax } = PARAMS.rose
+      const k = kMin + (kMax - kMin) * (0.5 + 0.5 * Math.sin(t * 0.06))
       const pts = sampleCurve(
         (th) => {
-          const r = rose(th, k, t * 0.7)
+          const r = rose(th, k, rate * t)
           return [r * Math.cos(th), r * Math.sin(th)]
         },
         TAU * 4,
         900,
       )
-      strokeCurve(ctx, size, pts, hue + 120, 160, { reach: 1, rotate: t * 0.05 })
+      strokeCurve(ctx, size, pts, hue + 120, 160, { reach: 1 })
       return
     }
     case 'superformula': {
       clear(ctx, size)
       // Morph between whole-number symmetries so the outline never tears.
-      const m = 3 + 5 * (0.5 + 0.5 * Math.sin(t * 0.12))
+      const { n2, n3, mMin, mMax } = PARAMS.superformula
+      const m = mMin + (mMax - mMin) * (0.5 + 0.5 * Math.sin(t * 0.12))
       const m0 = Math.floor(m)
       const f = smoothstep(m - m0)
       const n1 = 0.35 + 0.9 * (0.5 + 0.5 * Math.sin(t * 0.5))
       const pts = sampleCurve(
         (th) => {
-          const r = (1 - f) * superformula(th, m0, n1, 1.7, 1.7) + f * superformula(th, m0 + 1, n1, 1.7, 1.7)
+          const r = (1 - f) * superformula(th, m0, n1, n2, n3) + f * superformula(th, Math.min(mMax, m0 + 1), n1, n2, n3)
           return [r * Math.cos(th), r * Math.sin(th)]
         },
         TAU,
@@ -166,22 +169,24 @@ function drawTile(tile: Tile, t: number, fields: Fields, still: boolean) {
       )
       const reach = extent(pts) || 1
       ;[1, 0.68, 0.42].forEach((s, i) => {
-        strokeCurve(ctx, size, pts, hue + i * 70, 120, { reach: reach / s, rotate: t * 0.08 * (i % 2 ? -1 : 1) })
+        strokeCurve(ctx, size, pts, hue + i * 70, 120, { reach: reach / s })
       })
       return
     }
     case 'hypotrochoid': {
       clear(ctx, size)
-      const d = 1 + 4 * (0.5 + 0.5 * Math.sin(t * 0.25))
-      const pts = sampleCurve((th) => hypotrochoid(th, 5, 3, d), trochoidPeriod(5, 3), 960)
-      strokeCurve(ctx, size, pts, hue + 200, 200, { rotate: t * 0.1 })
+      const { R, r, dMin, dMax } = PARAMS.hypotrochoid
+      const d = dMin + (dMax - dMin) * (0.5 + 0.5 * Math.sin(t * 0.25))
+      const pts = sampleCurve((th) => hypotrochoid(th, R, r, d), trochoidPeriod(R, r), 960)
+      strokeCurve(ctx, size, pts, hue + 200, 200)
       return
     }
     case 'epitrochoid': {
       clear(ctx, size)
-      const d = 0.6 + 2.6 * (0.5 + 0.5 * Math.sin(t * 0.2 + 1))
-      const pts = sampleCurve((th) => epitrochoid(th, 7, 3, d), trochoidPeriod(7, 3), 960)
-      strokeCurve(ctx, size, pts, hue + 60, 200, { rotate: -t * 0.08 })
+      const { R, r, dMin, dMax } = PARAMS.epitrochoid
+      const d = dMin + (dMax - dMin) * (0.5 + 0.5 * Math.sin(t * 0.2 + 1))
+      const pts = sampleCurve((th) => epitrochoid(th, R, r, d), trochoidPeriod(R, r), 960)
+      strokeCurve(ctx, size, pts, hue + 60, 200)
       return
     }
     case 'plasma': {
@@ -192,7 +197,7 @@ function drawTile(tile: Tile, t: number, fields: Fields, still: boolean) {
         for (let i = 0; i < PLASMA_RES; i++) {
           const x = (i / PLASMA_RES - 0.5) * 12
           const y = (j / PLASMA_RES - 0.5) * 12
-          const v = plasma(x, y, t * 1.4) // −3 … 3
+          const v = plasma(x, y, PARAMS.plasma.rate * t) // −3 … 3
           const [r, g, b] = hslToRgb((hue + v * 60 + 360) % 360, 0.85, 0.28 + 0.1 * (v / 3 + 1))
           const o = (j * PLASMA_RES + i) * 4
           data[o] = r
@@ -207,7 +212,7 @@ function drawTile(tile: Tile, t: number, fields: Fields, still: boolean) {
     case 'julia': {
       const buf = fields.julia
       if (!buf) return
-      const [cx, cy] = juliaC(t * 0.15)
+      const [cx, cy] = juliaC(PARAMS.julia.rate * t, PARAMS.julia.radius)
       const data = buf.img.data
       for (let j = 0; j < JULIA_RES; j++) {
         for (let i = 0; i < JULIA_RES; i++) {
@@ -237,8 +242,7 @@ function drawTile(tile: Tile, t: number, fields: Fields, still: boolean) {
       // A still frame draws a long orbit at once instead.
       const a = -1.4 + 0.25 * Math.sin(t * 0.07)
       const b = 1.6 + 0.2 * Math.sin(t * 0.05)
-      const c = 1.0
-      const dd = 0.7
+      const { c, d: dd } = PARAMS.clifford
       clear(ctx, size, still ? 1 : 0.09)
       const steps = still ? 24000 : 1400
       const half = size / 2
@@ -302,12 +306,17 @@ export default function EquationSky() {
     let onScreen = false
     let stop: (() => void) | null = null
 
+    // Returns whether any canvas was resized (and so cleared).
     const size = () => {
+      let changed = false
       for (const tile of tiles) {
         const w = tile.canvas.clientWidth || 140
+        if (w === tile.size) continue // a phone's toolbar sliding away resizes the window, not the tiles
         tile.size = w
         fitCanvas(tile.canvas, tile.ctx, w, w)
+        changed = true
       }
+      return changed
     }
 
     const drawAll = (still: boolean) => {
@@ -339,8 +348,12 @@ export default function EquationSky() {
             (entries) => {
               for (const e of entries) {
                 const tile = tiles.find((x) => x.canvas === e.target)
-                if (tile) tile.visible = e.isIntersecting
-                else if (e.target === list) onScreen = e.isIntersecting
+                if (tile) {
+                  // A tile that comes into view while nothing is running would
+                  // otherwise show whatever it last held, or nothing at all.
+                  if (e.isIntersecting && !tile.visible && !stop) drawTile(tile, t, fields, true)
+                  tile.visible = e.isIntersecting
+                } else if (e.target === list) onScreen = e.isIntersecting
               }
               sync()
             },
@@ -354,9 +367,10 @@ export default function EquationSky() {
       onScreen = true
     }
 
+    // Resizing clears every canvas. While the loop runs, the next frame redraws
+    // the visible tiles; while it is paused nothing would, so redraw them all now.
     const onResize = () => {
-      size()
-      drawAll(!on)
+      if (size() && !stop) for (const tile of tiles) drawTile(tile, t, fields, true)
     }
     window.addEventListener('resize', onResize)
 
@@ -384,10 +398,10 @@ export default function EquationSky() {
 
   return (
     <div className="mt-10 w-full">
-      <ul ref={listRef} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <ul ref={listRef} className="grid grid-cols-2 gap-3">
         {CURVES.map(({ id, name, formula }) => (
           <li key={id}>
-            <figure className="overflow-hidden rounded-md border border-[var(--z-rule)] bg-[#04060E]">
+            <figure className="overflow-hidden rounded-md border border-black/20 bg-[#04060E]">
               <canvas data-curve={id} aria-hidden="true" className="block aspect-square w-full" />
               <figcaption className="px-2 py-2 text-left">
                 <span className="block text-xs font-medium text-[#F4EFE4]">{name}</span>

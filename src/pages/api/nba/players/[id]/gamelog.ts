@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { fetchStats } from "src/lib/nba/client";
 import { cached } from "src/lib/nba/cache";
 import { currentNbaSeason, parseSeasonType } from "src/lib/nba/season";
+import { sendApiError } from "src/lib/apiError";
 
 export default async function handler(
   req: NextApiRequest,
@@ -39,7 +40,6 @@ export default async function handler(
       _meta: { endpoint: "game_log", player_id: playerId },
     });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/players/[id]/gamelog");
   }
 }

@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { fetchStats } from "src/lib/nba/client";
 import { cached } from "src/lib/nba/cache";
 import { nbaSeasonForDate, parseSeasonType } from "src/lib/nba/season";
+import { sendApiError } from "src/lib/apiError";
 
 function formatDate(d: Date): string {
   return `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/${d.getFullYear()}`;
@@ -78,7 +79,6 @@ export default async function handler(
     res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=60");
     res.status(200).json({ data, _meta: { endpoint: "games" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/games/index");
   }
 }

@@ -8,6 +8,7 @@ import {
 } from "src/lib/ai-providers/models";
 import { assignColor, assignEmoji } from "src/lib/ai-providers/colors";
 import { track } from "src/lib/analytics";
+import { useAvailableModels } from "src/hooks/useAvailableModels";
 
 /* ── Types ── */
 type Character = {
@@ -129,7 +130,8 @@ async function generateProfile(
     body: JSON.stringify({ name, oneLiner }),
   });
   if (!res.ok) {
-    const err = await res.json();
+    // A timeout at the host answers in plain text, not JSON.
+    const err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Failed to generate profile");
   }
   const data = await res.json();
@@ -144,11 +146,12 @@ async function streamCharacterResponse(
   signal?: AbortSignal,
   byokKeys?: StoredKeys
 ): Promise<void> {
-  const model = getModelById(modelId);
+  // A character saved with a model that has since been retired speaks through the default one.
+  const model = getModelById(modelId) ?? AI_MODELS[0];
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  if (model && byokKeys) {
+  if (byokKeys) {
     const providerKey =
       byokKeys[model.providerId as keyof StoredKeys];
     if (providerKey) {
@@ -159,11 +162,12 @@ async function streamCharacterResponse(
   const res = await fetch("/api/tools/ai-gateway", {
     method: "POST",
     headers,
-    body: JSON.stringify({ modelId, systemPrompt, messages }),
+    body: JSON.stringify({ modelId: model.id, systemPrompt, messages }),
     signal,
   });
   if (!res.ok) {
-    const err = await res.json();
+    // A timeout at the host answers in plain text, not JSON.
+    const err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Chat request failed");
   }
   const reader = res.body?.getReader();
@@ -227,8 +231,8 @@ function BYOKPanel({
       {open && (
         <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border border-[#DED9CE]/20 bg-[#1A2638] p-4 shadow-2xl z-50">
           <p className="text-xs text-[#E9E3D6]/50 mb-3">
-            Keys are stored in your browser only and sent directly to the
-            provider.
+            Saved in this browser. Each request passes your key through this
+            site&apos;s server to the provider; we don&apos;t store it.
           </p>
           {providers.map((p) => (
             <label key={p.id} className="block mb-2">
@@ -277,7 +281,9 @@ function AddCharacterModal({
   onCreated,
   existingColors,
   existingEmojis,
+  keys,
 }: {
+  keys: StoredKeys;
   onClose: () => void;
   onCreated: (c: Character) => void;
   existingColors: string[];
@@ -288,7 +294,11 @@ function AddCharacterModal({
   const [modelId, setModelId] = useState(AI_MODELS[0].id);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const modelGroups = getModelsGroupedByProvider();
+  const available = useAvailableModels(keys);
+  useEffect(() => {
+    if (available?.length) setModelId((id) => (available.some((m) => m.id === id) ? id : available[0].id));
+  }, [available]);
+  const modelGroups = getModelsGroupedByProvider(available?.length ? available : AI_MODELS);
 
   const handleCreate = async () => {
     if (!name.trim()) return setError("Give your character a name");
@@ -588,25 +598,18 @@ export default function ChatSandbox() {
   };
 
   const getModelDisplayInfo = (modelIdStr: string) => {
-    const model = getModelById(modelIdStr);
-    if (model) {
-      const providerNames: Record<string, string> = {
-        openrouter: "OpenRouter",
-        groq: "Groq",
-        cerebras: "Cerebras",
-      };
-      return {
-        name: model.displayName,
-        provider: providerNames[model.providerId] || model.providerId,
-      };
-    }
-    return { name: modelIdStr, provider: "" };
+    const model = getModelById(modelIdStr) ?? AI_MODELS[0];
+    const providerNames = { openrouter: "OpenRouter", groq: "Groq", cerebras: "Cerebras" };
+    return { name: model.displayName, provider: providerNames[model.providerId] };
   };
 
   return (
     <main className="min-h-screen terrain-page-bg font-sans flex flex-col">
       <Head>
         <title>Chat Sandbox | Brooks Roley</title>
+        <meta property="og:title" content="Chat Sandbox | Brooks Roley" key="og:title" />
+        <meta name="description" content="Build a cast of AI characters, give each one a model and a role, and watch them talk." />
+        <meta property="og:description" content="Build a cast of AI characters, give each one a model and a role, and watch them talk." key="og:description" />
       </Head>
 
       {/* Header */}
@@ -812,6 +815,7 @@ export default function ChatSandbox() {
       {/* Modal */}
       {showModal && (
         <AddCharacterModal
+          keys={byokKeys}
           onClose={() => setShowModal(false)}
           onCreated={handleCharacterCreated}
           existingColors={characters.map((c) => c.color)}

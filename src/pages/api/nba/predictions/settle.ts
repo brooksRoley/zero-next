@@ -10,6 +10,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { settlePredictions } from "src/lib/nba/db/writers";
 import { isAuthorizedAdminRequest } from "src/lib/adminAuth";
+import { sendApiError } from "src/lib/apiError";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST" && req.method !== "GET") {
@@ -24,6 +25,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const settled = await settlePredictions(sql);
     res.status(200).json({ settled, timestamp: new Date().toISOString() });
   } catch (e: unknown) {
-    res.status(503).json({ error: e instanceof Error ? e.message : "Unknown error" });
+    sendApiError(res, 503, e, "nba/predictions/settle");
   }
 }

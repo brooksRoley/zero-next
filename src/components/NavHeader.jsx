@@ -31,6 +31,8 @@ const NAV_LINKS = [
   route('intake'),
 ];
 
+const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-400';
+
 // The Basketball link stays lit on every page the hub collects, not just the hub.
 const BASKETBALL_HREFS = new Set([
   route('basketball').href,
@@ -43,6 +45,7 @@ export default function NavHeader() {
   // boolean can't support more than one dropdown, so this tracks the open one.
   const [openMenu, setOpenMenu] = useState(null);
   const desktopNavRef = useRef(null);
+  const menuToggleRef = useRef(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -64,16 +67,29 @@ export default function NavHeader() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Escape closes whichever menu is open and puts focus back on its button.
+  const handleKeyDown = (e) => {
+    if (e.key !== 'Escape') return;
+    if (openMenu) {
+      desktopNavRef.current?.querySelector('[aria-expanded="true"]')?.focus();
+      setOpenMenu(null);
+    }
+    if (mobileOpen) {
+      menuToggleRef.current?.focus();
+      setMobileOpen(false);
+    }
+  };
+
   const isActive = (href) =>
     href === route('basketball').href
       ? BASKETBALL_HREFS.has(router.pathname)
       : router.pathname === href;
 
   return (
-    <nav className="sticky top-0 z-50 bg-ink-900/90 backdrop-blur-md border-b border-ink-700/40 shadow-sm">
+    <nav onKeyDown={handleKeyDown} className="sticky top-0 z-50 bg-ink-900/90 backdrop-blur-md border-b border-ink-700/40 shadow-sm">
       <div className="max-w-6xl mx-auto flex items-center justify-between px-4 h-16">
         {/* Logo / Home */}
-        <Link href="/" className="flex items-center gap-2 shrink-0">
+        <Link href="/" className={`flex items-center gap-2 shrink-0 rounded-md ${FOCUS_RING}`}>
           <Image
             src="/BRLogoTransparent.png"
             alt="Brooks Roley"
@@ -94,7 +110,7 @@ export default function NavHeader() {
                   aria-haspopup="true"
                   aria-expanded={openMenu === item.label}
                   aria-controls={`nav-submenu-${item.label}`}
-                  className={`flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium transition-colors
+                  className={`flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${FOCUS_RING}
                     ${item.children.some((c) => isActive(c.href))
                       ? 'text-brass-400 bg-ink-800'
                       : 'text-ink-100 hover:text-brass-300 hover:bg-ink-800'
@@ -117,7 +133,7 @@ export default function NavHeader() {
                       <li key={child.href}>
                         <Link
                           href={child.href}
-                          className={`block px-4 py-2 text-sm transition-colors
+                          className={`block px-4 py-2 text-sm transition-colors ${FOCUS_RING}
                             ${isActive(child.href)
                               ? 'text-brass-400 bg-ink-700'
                               : 'text-ink-100 hover:text-brass-300 hover:bg-ink-700'
@@ -135,7 +151,7 @@ export default function NavHeader() {
                 <Link
                   href={item.href}
                   {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className={`flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium transition-colors
+                  className={`flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${FOCUS_RING}
                     ${isActive(item.href)
                       ? 'text-brass-400 bg-ink-800'
                       : 'text-ink-100 hover:text-brass-300 hover:bg-ink-800'
@@ -155,8 +171,9 @@ export default function NavHeader() {
 
         {/* Mobile hamburger */}
         <button
+          ref={menuToggleRef}
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="md:hidden p-2 rounded-md text-ink-100 hover:bg-ink-800 transition-colors"
+          className={`md:hidden p-2 rounded-md text-ink-100 hover:bg-ink-800 transition-colors ${FOCUS_RING}`}
           aria-label="Toggle menu"
           aria-expanded={mobileOpen}
           aria-controls="mobile-menu"
@@ -188,7 +205,7 @@ export default function NavHeader() {
                       <li key={child.href}>
                         <Link
                           href={child.href}
-                          className={`block px-3 py-2 rounded-md text-sm font-medium transition-colors
+                          className={`block px-3 py-2 rounded-md text-sm font-medium transition-colors ${FOCUS_RING}
                             ${isActive(child.href)
                               ? 'text-brass-400 bg-ink-800'
                               : 'text-ink-100 hover:text-brass-300 hover:bg-ink-800'
@@ -205,7 +222,7 @@ export default function NavHeader() {
                   <Link
                     href={item.href}
                     {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors
+                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${FOCUS_RING}
                       ${isActive(item.href)
                         ? 'text-brass-400 bg-ink-800'
                         : 'text-ink-100 hover:text-brass-300 hover:bg-ink-800'

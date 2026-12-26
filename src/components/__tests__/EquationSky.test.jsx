@@ -7,16 +7,42 @@ import EquationSky from 'src/components/EquationSky'
 import { CURVES } from 'src/lib/mathCurves'
 
 // jsdom has no 2D canvas. A context whose every method is a no-op lets the
-// component run its real set-up and draw code without a browser.
-function fakeContext() {
+// component run its real set-up and draw code without a browser. Each call is
+// logged on the canvas, so a test can ask whether a tile was drawn after it
+// was last cleared (fitCanvas resizes, which clears, then calls setTransform).
+function fakeContext(canvas) {
+  const log = (canvas.__calls ??= [])
   const target = {}
   return new Proxy(target, {
     get(t, prop) {
       if (prop === 'createImageData') return (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
       if (prop in t) return t[prop]
-      return () => {}
+      return () => log.push(String(prop))
     },
   })
+}
+
+const DRAWS = new Set(['fillRect', 'stroke', 'drawImage'])
+const drawnSinceCleared = (canvas) => {
+  const calls = canvas.__calls ?? []
+  return calls.slice(calls.lastIndexOf('setTransform') + 1).some((c) => DRAWS.has(c))
+}
+
+// An IntersectionObserver the test drives by hand.
+class FakeObserver {
+  static last = null
+  constructor(callback) {
+    this.callback = callback
+    this.targets = []
+    FakeObserver.last = this
+  }
+  observe(el) {
+    this.targets.push(el)
+  }
+  disconnect() {}
+  fire(entries) {
+    this.callback(entries.map(([target, isIntersecting]) => ({ target, isIntersecting })))
+  }
 }
 
 function setReducedMotion(reduce) {
@@ -29,13 +55,21 @@ function setReducedMotion(reduce) {
 }
 
 beforeEach(() => {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => fakeContext())
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function () {
+    return fakeContext(this)
+  })
 })
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  delete window.IntersectionObserver
 })
+
+// Tiles report their own width; give each a new one to force a real resize.
+function setTileWidth(container, w) {
+  container.querySelectorAll('canvas').forEach((c) => Object.defineProperty(c, 'clientWidth', { value: w, configurable: true }))
+}
 
 describe('EquationSky', () => {
   it('shows every equation with its name and formula as text, the drawing hidden from screen readers', () => {
@@ -73,12 +107,41 @@ describe('EquationSky', () => {
   })
 })
 
+describe('EquationSky while paused', () => {
+  it('redraws every tile after a resize, on screen or not', () => {
+    setReducedMotion(true) // starts paused
+    window.IntersectionObserver = FakeObserver
+    const { container } = render(<EquationSky />)
+    const canvases = [...container.querySelectorAll('canvas')]
+    const io = FakeObserver.last
+    // The gallery is on screen; only the first two tiles are.
+    io.fire([[container.querySelector('ul'), true], ...canvases.map((c, i) => [c, i < 2])])
+    setTileWidth(container, 210)
+    fireEvent(window, new Event('resize'))
+    canvases.forEach((c) => expect(drawnSinceCleared(c), c.dataset.curve).toBe(true))
+  })
+
+  it('draws a tile that scrolls into view, instead of leaving it blank', () => {
+    setReducedMotion(true)
+    window.IntersectionObserver = FakeObserver
+    const { container } = render(<EquationSky />)
+    const canvases = [...container.querySelectorAll('canvas')]
+    const io = FakeObserver.last
+    io.fire(canvases.map((c) => [c, false]))
+    canvases.forEach((c) => (c.__calls.length = 0))
+    io.fire([[canvases[5], true]])
+    expect(canvases[5].__calls.some((c) => DRAWS.has(c))).toBe(true)
+    expect(canvases[4].__calls).toHaveLength(0)
+  })
+})
+
 describe('the home page', () => {
-  it('runs the equations in the low-orbit zone, above space', () => {
-    const home = fs.readFileSync(path.join(process.cwd(), 'src/pages/index.tsx'), 'utf8')
-    const orbit = home.indexOf('id="orbit"')
-    expect(orbit).toBeGreaterThan(-1)
-    expect(home.indexOf('<EquationSky />')).toBeGreaterThan(orbit)
-    expect(home.indexOf('<EquationSky />')).toBeLessThan(home.indexOf('id="space"'))
+  const home = fs.readFileSync(path.join(process.cwd(), 'src/pages/index.tsx'), 'utf8')
+
+  it('runs the equations in Space, the last zone, so the pause button comes after the h1 in tab order', () => {
+    const at = home.indexOf('<EquationSky />')
+    expect(at).toBeGreaterThan(home.indexOf('<h1'))
+    expect(at).toBeGreaterThan(home.indexOf('<Zone id="space"'))
+    expect(home.indexOf('<Zone id="space"')).toBeGreaterThan(home.indexOf('<Zone id="clouds"'))
   })
 })

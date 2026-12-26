@@ -9,6 +9,7 @@ import {
   juliaC,
   juliaEscape,
   lissajous,
+  PARAMS,
   plasma,
   rose,
   sampleCurve,
@@ -133,6 +134,8 @@ describe('drawing helpers', () => {
 })
 
 describe('the gallery', () => {
+  const formula = (id: string) => CURVES.find((c) => c.id === id)!.formula
+
   it('shows each family Brooks asked for, once, with a formula', () => {
     expect(CURVES.map((c) => c.id)).toEqual([
       'lissajous',
@@ -145,5 +148,44 @@ describe('the gallery', () => {
       'clifford',
     ])
     for (const c of CURVES) expect(c.formula.length).toBeGreaterThan(5)
+  })
+
+  // The printed formulas once said "+ t" over figures that ran at other speeds.
+  // These hold each one to the constants the drawing uses.
+  it('prints the rates the figures run at', () => {
+    expect(PARAMS.lissajous.rate).toBe(0.5)
+    expect(formula('lissajous')).toBe('x = sin(3s + 0.5t), y = sin(4s)')
+    expect(formula('rose')).toContain('cos(kθ + 0.7t)')
+    expect(formula('plasma')).toBe('sin(x + t) + sin(y + t) + sin(√(x² + y²) − t)')
+    expect(formula('julia')).toBe('z → z² + c, c = 0.79·e^(0.15it)')
+  })
+
+  it('prints exponents as exponents, not as squared subscripts', () => {
+    expect(formula('superformula')).toContain('|cos(mθ/4)|^1.7 + |sin(mθ/4)|^1.7')
+    expect(formula('superformula')).not.toMatch(/ⁿ/)
+  })
+
+  it('prints spirograph equations that match the functions drawn', () => {
+    expect(formula('hypotrochoid')).toBe('x = 2cos θ + d cos(2θ/3), y = 2sin θ − d sin(2θ/3)')
+    expect(formula('epitrochoid')).toBe('x = 10cos θ − d cos(10θ/3), y = 10sin θ − d sin(10θ/3)')
+    for (const th of [0.3, 1.7, 4]) {
+      const d = 2.2
+      close(hypotrochoid(th, PARAMS.hypotrochoid.R, PARAMS.hypotrochoid.r, d), [
+        2 * Math.cos(th) + d * Math.cos((2 * th) / 3),
+        2 * Math.sin(th) - d * Math.sin((2 * th) / 3),
+      ])
+      close(epitrochoid(th, PARAMS.epitrochoid.R, PARAMS.epitrochoid.r, d), [
+        10 * Math.cos(th) - d * Math.cos((10 * th) / 3),
+        10 * Math.sin(th) - d * Math.sin((10 * th) / 3),
+      ])
+    }
+  })
+
+  it('prints the attractor with the constants it runs on', () => {
+    expect(formula('clifford')).toBe('x′ = sin(ay) + cos(ax), y′ = sin(bx) + 0.7 cos(by)')
+    const p: Point = [0.2, -0.1]
+    const [a, b] = [-1.4, 1.6]
+    const next = clifford(p, a, b, PARAMS.clifford.c, PARAMS.clifford.d)
+    close(next, [Math.sin(a * p[1]) + Math.cos(a * p[0]), Math.sin(b * p[0]) + 0.7 * Math.cos(b * p[1])])
   })
 })

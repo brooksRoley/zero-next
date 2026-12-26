@@ -6,6 +6,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { TEAMS_BY_ID } from "src/lib/nba/teams-static";
+import { sendApiError } from "src/lib/apiError";
 import {
   CAP_SEASON_LABEL,
   CAP_SEASON_YEAR,
@@ -109,6 +110,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       updatedAt: rows[0]?.latest ?? null,
     });
   } catch (e) {
-    res.status(500).json({ error: (e as Error).message });
+    sendApiError(res, 500, e, "nba/salaries");
   }
 }

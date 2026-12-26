@@ -160,6 +160,7 @@ export default function WatershedPage() {
     <main className="min-h-screen bg-ink-950 font-sans text-ink-100">
       <Head>
         <title>The Watershed — Tend | Brooks Roley</title>
+        <meta property="og:description" content="California from the alpine peaks to the deep-sea floor: who eats whom, how energy moves, and how food reaches your table. Part of Tend." key="og:description" />
         <meta
           name="description"
           content="California from the alpine peaks to the deep-sea floor: who eats whom, how energy moves, and how food reaches your table. Part of Tend."

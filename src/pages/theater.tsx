@@ -1,6 +1,6 @@
 import dynamic from 'next/dynamic'
 import Head from 'next/head'
-import EmberText from 'src/components/EmberText'
+import IsoCard from 'src/components/world/IsoCard'
 import { glintStyle } from 'src/lib/ember/weather'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
@@ -242,16 +242,17 @@ function useWelcome(): Greeting | null {
 
 function WelcomeBack({ welcome }: { welcome: Greeting }) {
   return (
-    <section
+    <IsoCard
+      as="section"
       aria-label="Welcome back"
-      className="mx-auto mb-12 max-w-3xl rounded-xl border border-brass-400/25 bg-ink-900/50 p-5 sm:p-6"
+      className="mb-12 max-w-3xl p-5 sm:p-6"
     >
-      <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-brass-400/90">
+      <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-brass-400">
         Your seat is saved
       </p>
-      <h2 className="mt-2 text-xl font-semibold text-white sm:text-2xl">{welcome.greeting}</h2>
+      <h2 className="mt-2 text-xl font-semibold text-ink-50 sm:text-2xl">{welcome.greeting}</h2>
       {welcome.line && (
-        <p className="mt-2 border-l-2 border-brass-400/40 pl-3 text-sm italic leading-relaxed text-ink-300">
+        <p className="mt-2 border-l-2 border-brass-400 pl-3 text-sm italic leading-relaxed text-ink-300">
           <span className="sr-only">From the house: </span>
           {welcome.line.text}
         </p>
@@ -277,13 +278,14 @@ function WelcomeBack({ welcome }: { welcome: Greeting }) {
           ))}
         </ul>
       )}
-    </section>
+    </IsoCard>
   )
 }
 
 function Playbill({ production, act, progress }: { production: Production; act: string; progress?: string }) {
   return (
-    <Link
+    <IsoCard
+      as={Link}
       href={production.href}
       onClick={() =>
         track('cta_click', {
@@ -291,27 +293,22 @@ function Playbill({ production, act, progress }: { production: Production; act: 
           metadata: { location: `theater_${production.id}`, act },
         })
       }
-      className="group relative flex flex-col overflow-hidden rounded-xl border border-ink-800/60 bg-ink-900/40 p-5 transition-colors hover:border-ink-600/70 hover:bg-ink-900/70"
+      className="group flex flex-col p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass-400"
     >
-      <span
-        aria-hidden
-        className="absolute inset-x-0 top-0 h-px opacity-60 transition-opacity group-hover:opacity-100"
-        style={{ background: `linear-gradient(90deg, transparent, ${production.accent}, transparent)` }}
-      />
-      <p
-        className="font-mono text-[11px] uppercase tracking-[0.22em]"
-        style={{ color: production.accent }}
-      >
+      {/* The production's own colour is a flat swatch. As text on a light ground,
+          half of these accents would fail AA, so the words use the chapter's. */}
+      <span aria-hidden className="mb-4 block h-1.5 w-12" style={{ background: production.accent }} />
+      <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-brass-400">
         {production.metaphor}
       </p>
-      <h3 className="mt-2 text-xl font-semibold text-white">
+      <h3 className="mt-2 text-xl font-semibold text-ink-50">
         <span className="ember-glint" style={glintStyle(production.title)}>{production.title}</span>
-        <span className="ml-2 inline-block translate-x-0 text-ink-500 transition-transform group-hover:translate-x-1 group-hover:text-ink-300">
+        <span className="ml-2 inline-block translate-x-0 text-ink-300 transition-transform group-hover:translate-x-1">
           →
         </span>
       </h3>
       <p className="mt-2 text-sm leading-relaxed text-ink-300">{production.logline}</p>
-      <p className="mt-3 border-l-2 border-ink-800 pl-3 text-xs italic leading-relaxed text-ink-400">
+      <p className="mt-3 border-l-2 border-ink-600 pl-3 text-xs italic leading-relaxed text-ink-300">
         {production.note}
       </p>
       {progress && (
@@ -320,10 +317,10 @@ function Playbill({ production, act, progress }: { production: Production; act: 
           {progress}
         </p>
       )}
-      <span className={`${progress ? 'mt-2' : 'mt-4'} font-mono text-[11px] uppercase tracking-[0.18em] text-ink-500 transition-colors group-hover:text-ink-300`}>
+      <span className={`${progress ? 'mt-2' : 'mt-4'} font-mono text-[11px] uppercase tracking-[0.18em] text-ink-300 transition-colors group-hover:text-brass-300`}>
         {progress ? 'Back to your seat' : 'Take your seat'}
       </span>
-    </Link>
+    </IsoCard>
   )
 }
 
@@ -340,25 +337,20 @@ function Experimental({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   }, [])
   return (
     <section aria-label="Experimental" className="mt-12">
-      <div className="mb-5 flex items-baseline gap-3">
-        <h2 className="font-mono text-sm uppercase tracking-[0.25em] text-ink-400">Experimental</h2>
+      <div className="mb-6 flex items-baseline gap-3 w-fit border border-ink-700 bg-ink-900 px-3 py-1.5">
+        <h2 className="font-mono text-sm uppercase tracking-[0.25em] text-ink-300">Experimental</h2>
         <span className="text-lg font-semibold text-ink-200">Backstage</span>
-        <span aria-hidden className="h-px flex-1 self-center bg-ink-800/70" />
       </div>
-      <div className="relative overflow-hidden rounded-xl border border-ink-800/60 bg-ink-900/40 p-5 sm:flex sm:items-center sm:gap-6">
-        <span
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-px opacity-60"
-          style={{ background: 'linear-gradient(90deg, transparent, #3fd6f5, transparent)' }}
-        />
+      <IsoCard className="p-5 sm:flex sm:items-center sm:gap-6">
         <div className="flex-1">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#3fd6f5]">the stage floor</p>
-          <h3 className="mt-2 text-xl font-semibold text-white">Cloudfall, backstage</h3>
+          <span aria-hidden className="mb-4 block h-1.5 w-12 bg-[#3fd6f5]" />
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-brass-400">the stage floor</p>
+          <h3 className="mt-2 text-xl font-semibold text-ink-50">Cloudfall, backstage</h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-300">
             Turn it on and Cloudfall plays over this page, faint enough to read through.
             A and D move, W turns, S drops a row, Space drops the piece. Esc puts it away.
           </p>
-          <p className="mt-3 border-l-2 border-ink-800 pl-3 text-xs italic leading-relaxed text-ink-400">
+          <p className="mt-3 border-l-2 border-ink-600 pl-3 text-xs italic leading-relaxed text-ink-300">
             An experiment in a game you can keep half an eye on: no window of its own,
             no clicks, just the keys under your left hand.
           </p>
@@ -369,16 +361,16 @@ function Experimental({ on, onToggle }: { on: boolean; onToggle: () => void }) {
             onClick={onToggle}
             aria-pressed={on}
             data-testid="backstage-toggle"
-            className={`mt-4 shrink-0 rounded-full px-5 py-2 font-mono text-xs uppercase tracking-[0.18em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-400 sm:mt-0 ${
-              on ? 'bg-[#E9E3D6]/[0.14] text-[#E9E3D6]' : 'text-ink-300 ring-1 ring-ink-700 hover:text-[#E9E3D6] hover:ring-ink-500'
+            className={`mt-4 shrink-0 border border-ink-400 px-5 py-2 font-mono text-xs uppercase tracking-[0.18em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-400 sm:mt-0 ${
+              on ? 'bg-ink-100 text-ink-950' : 'text-ink-200 hover:bg-ink-800 hover:text-ink-50'
             }`}
           >
             {on ? 'Put it away' : 'Play backstage'}
           </button>
         ) : (
-          <p className="mt-4 shrink-0 font-mono text-xs text-ink-400 sm:mt-0">Needs a keyboard</p>
+          <p className="mt-4 shrink-0 font-mono text-xs text-ink-300 sm:mt-0">Needs a keyboard</p>
         )}
-      </div>
+      </IsoCard>
     </section>
   )
 }
@@ -392,49 +384,48 @@ export default function Theater() {
   }, [backstage])
   const closeBackstage = useCallback(() => setBackstage(false), [])
   return (
-    <main className="min-h-screen bg-ink-950 text-white font-sans">
+    <main className="min-h-screen text-ink-100 font-sans">
       <Head>
         <title>The Zero Theater | Brooks Roley</title>
+        <meta property="og:title" content="The Zero Theater | Brooks Roley" key="og:title" />
+        <meta property="og:description" content="The games of brooksroley.com, staged as productions — duels, trials, seasons, and intermission pieces. Every piece framed, every seat free." key="og:description" />
         <meta
           name="description"
           content="The games of brooksroley.com, staged as productions — duels, trials, seasons, and intermission pieces. Every piece framed, every seat free."
         />
       </Head>
 
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16 xl:ml-[5vw]">
         {/* ── Marquee ── */}
-        <header className="mb-12 text-center">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-brass-400/90">
+        <IsoCard as="header" className="mb-12 px-5 py-8 text-center sm:p-10">
+          <p className="font-mono text-xs uppercase tracking-[0.3em] text-brass-400">
             Now showing · admission free
           </p>
-          <EmberText
-            className="mt-3"
-            text={[{ text: 'The Zero ' }, { text: 'Theater', accent: true }]}
-            accentClassName="text-brass-400"
-            style={{ fontSize: 'clamp(1.9rem, 8.5vw, 3.75rem)', fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.1 }}
-          />
+          {/* Plain type: EmberText's cream dots need a dark ground, and never rest. */}
+          <h1 className="mt-3 text-[clamp(1.9rem,8.5vw,3.75rem)] font-bold leading-[1.1] tracking-tight text-ink-50">
+            The Zero <span className="text-brass-400">Theater</span>
+          </h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-ink-300 sm:text-base">
             Every game on this site is a production: it gets a stage, a metaphor it
             holds from curtain to curtain, and a playbill note from the maker. Duels
             first, then trials, then a whole season. The intermission pieces are just
             light — stay as long as you like.
           </p>
-        </header>
+        </IsoCard>
 
         {welcome && <WelcomeBack welcome={welcome} />}
 
         {/* ── Acts ── */}
-        <div className="space-y-12">
+        <div className="space-y-14">
           {REPERTORY.map((act) => (
             <section key={act.numeral} aria-label={`${act.numeral} — ${act.name}`}>
-              <div className="mb-5 flex items-baseline gap-3">
-                <h2 className="font-mono text-sm uppercase tracking-[0.25em] text-ink-400">
+              <div className="mb-6 flex items-baseline gap-3 w-fit border border-ink-700 bg-ink-900 px-3 py-1.5">
+                <h2 className="font-mono text-sm uppercase tracking-[0.25em] text-ink-300">
                   {act.numeral}
                 </h2>
                 <span className="text-lg font-semibold text-ink-200">{act.name}</span>
-                <span aria-hidden className="h-px flex-1 self-center bg-ink-800/70" />
               </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
                 {act.productions.map((p) => (
                   <Playbill key={p.id} production={p} act={act.numeral} progress={welcome?.progress[p.id]} />
                 ))}
@@ -446,8 +437,8 @@ export default function Theater() {
         <Experimental on={backstage} onToggle={toggleBackstage} />
 
         {/* ── The frame: house note ── */}
-        <footer className="mt-16 rounded-xl border border-ink-800/60 bg-ink-900/30 p-6">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-brass-400/80">
+        <IsoCard as="footer" className="mt-16 p-6">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-brass-400">
             From the house
           </p>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-300">
@@ -460,7 +451,7 @@ export default function Theater() {
             pass. The theater also watches its own audience: what gets played shapes
             what gets staged next.
           </p>
-        </footer>
+        </IsoCard>
       </div>
       {backstage && <BackstageBlocks onExit={closeBackstage} />}
     </main>

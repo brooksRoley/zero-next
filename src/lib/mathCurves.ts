@@ -141,14 +141,68 @@ export type CurveId =
   | 'julia'
   | 'clifford'
 
+// The constants each tile runs with. The printed formulas below are built from
+// these, so a figure and the equation under it can't drift apart (a draft once
+// printed "+ t" over a figure that ran at half that speed).
+export const PARAMS = {
+  lissajous: { a: 3, b: 4, rate: 0.5 },
+  rose: { rate: 0.7, kMin: 1, kMax: 4 },
+  superformula: { n2: 1.7, n3: 1.7, mMin: 3, mMax: 8 },
+  hypotrochoid: { R: 5, r: 3, dMin: 1, dMax: 5 },
+  epitrochoid: { R: 7, r: 3, dMin: 0.6, dMax: 3.2 },
+  plasma: { rate: 1 },
+  julia: { radius: 0.7885, rate: 0.15 },
+  clifford: { c: 1, d: 0.7 },
+} as const
+
+/** A coefficient as printed: "t" for 1, "0.5t" for 0.5. */
+const coef = (k: number, v: string) => (k === 1 ? v : `${k}${v}`)
+
+const trochoidFormula = (outer: number, r: number, sign: '+' | '−') =>
+  `x = ${outer}cos θ ${sign} d cos(${outer}θ/${r}), y = ${outer}sin θ − d sin(${outer}θ/${r})`
+
+const P = PARAMS
+
 /** What each tile is called and the equation printed under it (plain text, read by screen readers). */
 export const CURVES: readonly { id: CurveId; name: string; formula: string }[] = [
-  { id: 'lissajous', name: 'Lissajous', formula: 'x = sin(3s + t), y = sin(4s)' },
-  { id: 'rose', name: 'Polar rose', formula: 'r = cos(kθ + t)' },
-  { id: 'superformula', name: 'Superformula', formula: 'r = (|cos(mθ/4)|ⁿ² + |sin(mθ/4)|ⁿ³)^(−1/n₁)' },
-  { id: 'hypotrochoid', name: 'Hypotrochoid', formula: 'a circle rolling inside a circle' },
-  { id: 'epitrochoid', name: 'Epitrochoid', formula: 'a circle rolling outside a circle' },
-  { id: 'plasma', name: 'Plasma', formula: 'sin(x + t) + sin(y + t) + sin(√(x² + y²) − t)' },
-  { id: 'julia', name: 'Julia set', formula: 'z → z² + c, c = 0.79 e^{it}' },
-  { id: 'clifford', name: 'Clifford attractor', formula: 'x′ = sin(ay) + c cos(ax)' },
+  {
+    id: 'lissajous',
+    name: 'Lissajous',
+    formula: `x = sin(${P.lissajous.a}s + ${coef(P.lissajous.rate, 't')}), y = sin(${P.lissajous.b}s)`,
+  },
+  {
+    id: 'rose',
+    name: 'Polar rose',
+    formula: `r = cos(kθ + ${coef(P.rose.rate, 't')}), k drifting ${P.rose.kMin} to ${P.rose.kMax}`,
+  },
+  {
+    id: 'superformula',
+    name: 'Superformula',
+    formula: `r = (|cos(mθ/4)|^${P.superformula.n2} + |sin(mθ/4)|^${P.superformula.n3})^(−1/n₁), m ${P.superformula.mMin} to ${P.superformula.mMax}`,
+  },
+  {
+    id: 'hypotrochoid',
+    name: 'Hypotrochoid',
+    formula: trochoidFormula(P.hypotrochoid.R - P.hypotrochoid.r, P.hypotrochoid.r, '+'),
+  },
+  {
+    id: 'epitrochoid',
+    name: 'Epitrochoid',
+    formula: trochoidFormula(P.epitrochoid.R + P.epitrochoid.r, P.epitrochoid.r, '−'),
+  },
+  {
+    id: 'plasma',
+    name: 'Plasma',
+    formula: `sin(x + ${coef(P.plasma.rate, 't')}) + sin(y + ${coef(P.plasma.rate, 't')}) + sin(√(x² + y²) − ${coef(P.plasma.rate, 't')})`,
+  },
+  {
+    id: 'julia',
+    name: 'Julia set',
+    formula: `z → z² + c, c = ${P.julia.radius.toFixed(2)}·e^(${coef(P.julia.rate, 'it')})`,
+  },
+  {
+    id: 'clifford',
+    name: 'Clifford attractor',
+    formula: `x′ = sin(ay) + ${P.clifford.c === 1 ? '' : P.clifford.c + ' '}cos(ax), y′ = sin(bx) + ${P.clifford.d} cos(by)`,
+  },
 ]

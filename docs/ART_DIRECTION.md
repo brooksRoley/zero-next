@@ -13,8 +13,9 @@ The live expression of this standard is the stage itself: [`/theater`](/theater)
 
 ## The stage
 
-Every surface is a dark stage. The site's darkness is not a theme option — it
-is the black box the work performs in.
+Every game and tool is a dark stage. The stage's darkness is not a theme option —
+it is the black box the work performs in. The pages around the stage are light:
+see *The world outside* below.
 
 | Token | Value | Role |
 |---|---|---|
@@ -27,6 +28,24 @@ is the black box the work performs in.
 Type: the existing site stack. Monospace, uppercase, wide-tracked for eyebrow
 labels and program notes; bold tight-tracking sans for titles. No new fonts —
 a theater has one voice.
+
+### The world outside (2026-12-25)
+
+The site is one isometric structure in daylight (`docs/isometric-world.md`).
+Every route has one of three surfaces, set by `surfaceFor` in
+`src/lib/world/chapters.ts`:
+
+| Surface | Where | Rule |
+|---|---|---|
+| `page` | Reading pages: home, resume, work, contact, basketball, theater, case studies, 404 | Light. The world shows through. The same `ink-*` and `brass-*` classes flip to the chapter's dark text on light ground |
+| `stage` | Games and app tools | Everything above still holds, set in a frame with the world around it from 1280px; full-bleed below that |
+| `plain` | Login, admin, unfinished pages | No world |
+
+- **Five chapters**, one small palette each: home, resume, games, tools, writing. Surfaces are light to medium and never fully saturated. Dark values are for text only.
+- **Light falls from the top left:** top face, then left, then right, always in that order. The canvas puts nothing darker than a chapter's `right` face behind text.
+- **Corners are square and depth is a face, not a blur:** `IsoCard`, 30° edges, no drop or text shadows. Circles stay where the circle is the meaning.
+- **Tokens, not hex, on a page.** A dark inset there takes `data-tone="dark"`, which restores the house ramp inside it. Ember doesn't run on a page; it is a light for the dark.
+- `chapters.test.ts` holds every text colour to AA on every face, overlay and vignette included, and holds the CSS to `CHAPTERS`.
 
 ---
 
@@ -170,7 +189,7 @@ ships them — a production without a playbill doesn't exist.
 
 Before any game or piece ships, in order:
 
-- [ ] One accent, on the house dark; palette tokens only.
+- [ ] One accent, on the house dark (or the chapter's light, on a page); palette tokens only.
 - [ ] Metaphor named in one word; every string on the page speaks it.
 - [ ] Frame present: title, playbill note. No money ask.
 - [ ] Phone playthrough clean; reduced-motion checked; measured floors met (24px taps, 12px text, measure in `ch`).

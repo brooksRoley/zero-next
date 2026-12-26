@@ -76,11 +76,13 @@ describe('every game surface is instrumented', () => {
     'src/pages/games/tend/journal.tsx',
     // The page is a thin shell; the game state, and so the tracking, lives here.
     'src/components/nanu-pika-td.jsx',
+    // Light the lanterns: the game under the site's map.
+    'src/components/world/WorldWalk.tsx',
   ]
 
   it.each(SURFACES)('%s uses trackGame or useGameTracking', (file) => {
     const source = fs.readFileSync(path.join(process.cwd(), file), 'utf8')
-    expect(source).toMatch(/trackGame\(|useGameTracking\(/)
+    expect(source).toMatch(/trackGame\(|useGameTracking\(|createGameTracker\(/)
   })
 
   // Hardwood is a built bundle (BballTactics client/game/telemetry.js) served

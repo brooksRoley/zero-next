@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { fetchStatsMulti } from "src/lib/nba/client";
 import { cached } from "src/lib/nba/cache";
+import { sendApiError } from "src/lib/apiError";
 
 export default async function handler(
   req: NextApiRequest,
@@ -65,7 +66,6 @@ export default async function handler(
     if (!data) return res.status(404).json({ error: "Game not found" });
     res.status(200).json({ data, _meta: { endpoint: "game_detail" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: `NBA API error: ${msg}` });
+    sendApiError(res, 503, e, "nba/games/[id]", "NBA API error");
   }
 }

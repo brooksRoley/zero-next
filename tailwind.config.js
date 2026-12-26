@@ -1,3 +1,6 @@
+const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
+const ramp = (name) => Object.fromEntries(STEPS.map((n) => [n, `rgb(var(--${name}-${n}) / <alpha-value>)`]))
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
@@ -9,20 +12,9 @@ module.exports = {
     extend: {
       colors: {
         // Ink & Brass (2026-10-23): burnt-blue base, cream and gray text, brass
-        // accent. Each step keeps the contrast of the forest/candy step it replaced.
-        ink: {
-          50:  '#FFFFFF',
-          100: '#F5F2ED',
-          200: '#DED9CE',
-          300: '#BCB8B3',
-          400: '#848D96',
-          500: '#5A687C',
-          600: '#2F3C50',
-          700: '#243145',
-          800: '#192739',
-          900: '#1A2638',
-          950: '#101B2B',
-        },
+        // accent. The values live in globals.css as RGB triplets, because a page
+        // set in the isometric world swaps the whole ramp for its chapter's.
+        ink: ramp('ink'),
         void: {
           50:  '#f5f3ff',
           100: '#ede9fe',
@@ -36,22 +28,14 @@ module.exports = {
           900: '#4c1d95',
           950: '#2e1065',
         },
-        brass: {
-          50:  '#FAF3E9',
-          100: '#F4E6D1',
-          200: '#E9D6B9',
-          300: '#D8B783',
-          400: '#CDA35F',
-          500: '#C18E3D',
-          600: '#966F2F',
-          700: '#7C5B27',
-          800: '#684D21',
-          900: '#57411C',
-          950: '#312410',
-        },
-        charcoal: '#262A30',
+        brass: ramp('brass'),
+        charcoal: 'rgb(var(--charcoal) / <alpha-value>)',
         clay: { 400: '#C9754F', 500: '#B5643F' },
       },
+      // White as text or a hairline means "the strongest thing on the dark", so on a
+      // light page it becomes the chapter's ink. White fills stay white.
+      textColor: { white: 'rgb(var(--white-text) / <alpha-value>)' },
+      borderColor: { white: 'rgb(var(--white-text) / <alpha-value>)' },
       backgroundImage: {
         'br-logo-box': "url('/BRLogoBox.png')",
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
