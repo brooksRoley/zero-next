@@ -5,7 +5,8 @@ import WorldCanvas from 'src/components/world/WorldCanvas'
 import { DURATION } from 'src/lib/ui/tactile'
 import { drawWorld, type Frame } from 'src/lib/world/draw'
 import { platform, standingPoint } from 'src/lib/world/level'
-import { setWorld, travelTo } from 'src/lib/world/store'
+import { LANTERNS } from 'src/lib/world/roam'
+import { getWorld, setWorld, startWalking, stopWalking, travelTo } from 'src/lib/world/store'
 
 vi.mock('src/lib/world/draw', async (original) => ({ ...(await original<object>()), drawWorld: vi.fn() }))
 
@@ -43,7 +44,8 @@ beforeEach(() => {
   hidden = false
   draw.mockClear()
   context.setTransform.mockClear()
-  setWorld({ at: null, from: null, progress: 0, found: [] })
+  stopWalking()
+  setWorld({ at: null, from: null, progress: 0, found: [], lit: [] })
   size(1440, 900)
   vi.stubGlobal('devicePixelRatio', 3)
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
@@ -199,5 +201,60 @@ describe('WorldCanvas', () => {
     expect(queue.size).toBe(0)
     setWorld({ progress: 0.4 })
     expect(queue.size).toBe(0)
+  })
+
+  describe('walking', () => {
+    const RIGHT = { x: 1, y: 0 }
+    const begin = () => {
+      setWorld({ at: 'home' })
+      render(<WorldCanvas />)
+      act(() => startWalking())
+      settle()
+    }
+
+    // A frame's timestamp is when the frame began, often before the key press it answers.
+    it('moves with reduced motion, one platform to a press, though the frame clock runs early', () => {
+      reduced = true
+      begin()
+      act(() => setWorld({ heading: RIGHT }))
+      act(() => tick(-10))
+      expect(getWorld().near).toBe('resume')
+      act(() => void settle())
+      expect(getWorld().near).toBe('resume')
+      expect(queue.size).toBe(0)
+    })
+
+    it('keeps walking through a resize with the arrow held', () => {
+      begin()
+      act(() => setWorld({ heading: RIGHT }))
+      act(() => tick())
+      size(1300, 900)
+      act(() => void window.dispatchEvent(new Event('resize')))
+      const before = lastFrame().character?.x as number
+      act(() => tick(-5))
+      for (let i = 0; i < 5; i++) act(() => tick())
+      expect(queue.size).toBe(1)
+      expect(lastFrame().character?.x).not.toBeCloseTo(before, 1)
+    })
+
+    it('opens the hidden path when the last lantern is the one underfoot', () => {
+      setWorld({ lit: LANTERNS.filter((k) => k !== 'home') })
+      begin()
+      expect(getWorld().found).toContain('luminousFlow')
+      expect(lastFrame().won).toBe(true)
+    })
+
+    it('stays on the platform that lit the last lantern', () => {
+      setWorld({ lit: LANTERNS.filter((k) => k !== 'resume') })
+      begin()
+      act(() => setWorld({ heading: RIGHT }))
+      for (let i = 0; i < 400 && getWorld().near !== 'resume'; i++) act(() => tick())
+      const there = lastFrame().character as { x: number; y: number }
+      act(() => setWorld({ heading: { x: 0, y: 0 } }))
+      act(() => void settle())
+      expect(getWorld().found).toContain('luminousFlow')
+      const now = lastFrame().character as { x: number; y: number }
+      expect(Math.hypot(now.x - there.x, now.y - there.y)).toBeLessThan(1)
+    })
   })
 })

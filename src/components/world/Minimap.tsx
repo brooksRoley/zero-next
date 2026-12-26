@@ -70,7 +70,14 @@ type Props = {
 
 export default function Minimap({ width, height, view, className = '' }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const at = useWorld((s) => s.at)
+  // On a walk, the last platform reached; otherwise the page they are on.
+  const page = useWorld((s) => s.at)
+  const walking = useWorld((s) => s.walking)
+  const near = useWorld((s) => s.near)
+  const passed = useRef<RouteKey | null>(null)
+  passed.current = walking ? near ?? passed.current : null
+  const at = passed.current ?? page
+  const lit = useWorld((s) => s.lit)
   const found = useWorld((s) => s.found)
   // The height of the ledge the character stands on: changes per floor, not per scroll frame.
   const ledge = useWorld((s) => (s.at ? standingPoint(platform(s.at), s.progress).z : 0))
@@ -78,7 +85,7 @@ export default function Minimap({ width, height, view, className = '' }: Props) 
   useEffect(() => {
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
-    const character = at ? standingPoint(platform(at), getWorld().progress) : null
+    const character = at ? standingPoint(platform(at), at === page && !walking ? getWorld().progress : 0) : null
     const fit = view ?? overview(visiblePlatforms(found), width, height)
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0)
     drawWorld(ctx, {
@@ -89,11 +96,12 @@ export default function Minimap({ width, height, view, className = '' }: Props) 
       camera: view ? fit.camera : (character ?? fit.camera),
       character,
       at,
+      lit,
       found: found.filter(isHidden),
       mode: 'iso',
       mini: true,
     })
-  }, [at, found, ledge, view, width, height])
+  }, [at, page, walking, lit, found, ledge, view, width, height])
 
   return <canvas ref={ref} aria-hidden="true" width={width * DPR} height={height * DPR} className={className} />
 }

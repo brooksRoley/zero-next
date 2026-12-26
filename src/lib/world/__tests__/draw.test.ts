@@ -6,6 +6,7 @@ import { CHAPTERS, SHADE, type Chapter, type ChapterId } from 'src/lib/world/cha
 import { drawWorld, stripPoint, type Frame } from 'src/lib/world/draw'
 import { project, type Pt } from 'src/lib/world/iso'
 import { platform, PLATFORMS, standingPoint } from 'src/lib/world/level'
+import { roamGraph } from 'src/lib/world/roam'
 
 type Call = { op: string; args: number[]; style: unknown }
 
@@ -144,5 +145,46 @@ describe('the minimap', () => {
     expect(ops).not.toContain('resetTransform')
     expect(ops).not.toContain('fillRect')
     expect(ops.filter((o) => o === 'save').length).toBe(ops.filter((o) => o === 'restore').length)
+  })
+})
+
+describe('the walker on the paths', () => {
+  const inside = (p: Pt, poly: Pt[]) => {
+    let hit = false
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [a, b] = [poly[i], poly[j]]
+      if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) hit = !hit
+    }
+    return hit
+  }
+
+  // Climbing used to sink the traveller into each step, sometimes up to the hat.
+  it('is hardly ever hidden, wherever it walks', () => {
+    const { nodes } = roamGraph()
+    let [steps, lost] = [0, 0]
+    nodes.forEach(({ p, ways }, i) => {
+      for (const w of ways.filter((n) => n > i)) {
+        const q = nodes[w].p
+        for (const t of [0.2, 0.5, 0.8]) {
+          const character = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, z: p.z + (q.z - p.z) * t }
+          const { ctx, calls } = recorder()
+          drawWorld(ctx, { width: 400, height: 400, unit: 30, camera: character, character, at: 'home', found: [], mode: 'iso' })
+          const after = calls.slice(calls.findIndex((c) => c.op === 'clip') + 1)
+          const over: Pt[][] = []
+          if (after.length < calls.length) {
+            for (const { op, args } of after) {
+              if (op === 'moveTo') over.push([{ x: args[0], y: args[1] }])
+              if (op === 'lineTo') over[over.length - 1]?.push({ x: args[0], y: args[1] })
+            }
+          }
+          const body = [-0.15, 0, 0.15].flatMap((x) => [0.1, 0.4, 0.7, 1, 1.2].map((y) => ({ x: 200 + x * 30, y: 200 - y * 30 })))
+          const hidden = body.filter((b) => over.some((poly) => inside(b, poly))).length / body.length
+          steps++
+          if (hidden > 0.6) lost++
+        }
+      }
+    })
+    expect(steps).toBeGreaterThan(300)
+    expect(lost / steps).toBeLessThan(0.04)
   })
 })

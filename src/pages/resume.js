@@ -23,7 +23,7 @@ const Resume = () => {
   }, []);
 
   return (
-    <div className="relative min-h-screen">
+    <main className="relative min-h-screen">
       <Head>
         <title>Resume · Brooks Roley</title>
         <meta name="description" content="Brooks Roley, Orange County, CA: interfaces, engines and tools. React, TypeScript, Python, C++ and WebAssembly; Zoox, Grove Collaborative, Limelight Health." />
@@ -149,7 +149,7 @@ const Resume = () => {
           </div>
         </Reveal>
       </div>
-    </div>
+    </main>
   );
 };
 

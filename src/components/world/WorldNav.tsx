@@ -5,7 +5,8 @@ import { useRouter } from 'next/router'
 import { useCallback, useRef, useState } from 'react'
 import LevelSelect from 'src/components/world/LevelSelect'
 import { route, type RouteKey } from 'src/lib/routes'
-import { CHAPTER_OF, CHAPTERS, keyForPath } from 'src/lib/world/chapters'
+import { CHAPTER_OF, CHAPTERS, keyForPath, surfaceFor } from 'src/lib/world/chapters'
+import { startWalking, useWorld } from 'src/lib/world/store'
 
 // The site nav on every page that stands in the world: quick links to the main
 // destinations, and a Map button (its face is the minimap) that opens the full
@@ -55,13 +56,15 @@ export default function WorldNav() {
   const close = useCallback(() => setOpen(false), [])
   const active = quickLinkFor(keyForPath(pathname))
   const home = route('home').href
+  // Games own the arrow keys and have no Walk button, so anyone mid-walk gets a way back to it here.
+  const resume = useWorld((s) => s.walked && !s.walking) && surfaceFor(pathname) === 'stage'
 
   return (
     <nav
       aria-label="Site"
       className={`world-chrome sticky top-0 z-50 border-b border-ink-700/40 bg-ink-900/90 backdrop-blur-md ${pathname === home ? 'h-14' : 'h-16'}`}
     >
-      <div className="mx-auto flex h-full max-w-6xl items-center gap-1 px-4">
+      <div className="mx-auto flex h-full max-w-6xl items-center gap-1 px-2 sm:px-4">
         <Link href={home} aria-current={pathname === home ? 'page' : undefined} className={`mr-auto flex h-11 shrink-0 items-center ${FOCUS_RING}`}>
           <Image
             src="/BRLogoTransparent.png"
@@ -83,18 +86,24 @@ export default function WorldNav() {
           ))}
         </ul>
 
+        {resume && (
+          <button type="button" onClick={() => startWalking()} className={`${LINK} hidden text-brass-400 hover:bg-ink-800 lg:flex`}>
+            Keep walking
+          </button>
+        )}
+
         <button
           ref={mapButton}
           type="button"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={open}
-          className={`world-map-button ml-1 flex h-11 items-center gap-2 border border-ink-600 px-2 text-sm font-medium text-ink-100 transition-colors duration-tap hover:bg-ink-800 ${FOCUS_RING}`}
+          className={`world-map-button ml-1 flex h-11 min-w-0 items-center gap-2 border border-ink-600 px-2 text-sm font-medium text-ink-100 transition-colors duration-tap hover:bg-ink-800 ${FOCUS_RING}`}
         >
-          <span aria-hidden="true" className="block h-9 w-16 overflow-hidden">
-            <Minimap width={64} height={36} className="h-9 w-16" />
+          <span aria-hidden="true" className="block h-9 w-16 min-w-0 shrink overflow-hidden">
+            <Minimap width={64} height={36} className="h-9 w-16 max-w-none" />
           </span>
-          Map
+          <span className="shrink-0">Map</span>
         </button>
       </div>
 

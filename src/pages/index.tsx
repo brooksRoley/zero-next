@@ -194,7 +194,6 @@ export default function Home() {
           // Static data from this file, not user input.
           dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON_JSON_LD) }}
         />
-        <meta name="theme-color" content={sky[0]} />
       </Head>
 
       <Zone id="surface">

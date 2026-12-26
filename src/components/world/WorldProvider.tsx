@@ -94,7 +94,8 @@ export function travelOffset(fromPath: string, toPath: string): Pt {
 
 /**
  * Slides the old page out against the camera and the new one in behind it, and
- * returns to the top of the page (or leaves a hash link to Next).
+ * leaves the scroll to Next: the top for a link, the hash if there is one, and
+ * where they were for Back (`scrollRestoration` in next.config.js).
  *
  * The page's own style is never touched: both moves are Web Animations, so when
  * one ends or is cancelled the page is simply visible. That is what keeps an
@@ -138,7 +139,6 @@ export function usePageTransition(content: RefObject<HTMLElement>): void {
       stop()
       at.path = pathOf(url)
       const hash = url.includes('#')
-      if (!hash) window.scrollTo(0, 0)
       if (!entering) return
       // Next scrolls to a hash target right after this; a moving page would put it off the mark.
       const { x, y } = hash ? { x: 0, y: 0 } : entering

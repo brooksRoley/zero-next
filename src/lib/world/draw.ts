@@ -37,6 +37,8 @@ export type Frame = {
   quiet?: boolean
   /** Platforms whose lantern is alight. */
   lit?: readonly RouteKey[]
+  /** Every lantern is alight, so they all burn wider. */
+  won?: boolean
 }
 
 // ── Colour ──
@@ -118,8 +120,9 @@ function paintFor(world: Palette, own: Palette, mute: number): Paint {
 }
 
 /** The minimap is small and never behind text, so it can use the darker end. */
-function miniPaint(own: Palette, lit: boolean): Paint {
-  const [t, l, r] = lit ? [own.pop, own.accent, mix(own.accent, own.ink, 0.5)] : [mix(own.left, own.right, 0.5), mix(own.right, own.ink, 0.3), mix(own.right, own.ink, 0.45)]
+function miniPaint(own: Palette, here: boolean, lantern = false): Paint {
+  const plain = mix(own.left, own.right, 0.5)
+  const [t, l, r] = here ? [own.pop, own.accent, mix(own.accent, own.ink, 0.5)] : [lantern ? mix(own.pop, WHITE, 0.35) : plain, mix(own.right, own.ink, 0.3), mix(own.right, own.ink, 0.45)]
   const all = (c: RGB) => ({ stone: css(c), trim: css(c), accent: css(c), leaf: css(c), root1: css(c), root2: css(c), root3: css(c) })
   const way = css(mix(own.right, own.ink, 0.25))
   const pool = css(mix(own.top, own.water, 0.35))
@@ -319,6 +322,7 @@ function drawWalker(ctx: CanvasRenderingContext2D, x: number, y: number, u: numb
 }
 
 const WALKER = { w: 0.5, d: 0.5, h: 1.35 }
+const STEP = 0.9
 
 // ── The world ──
 
@@ -347,10 +351,11 @@ function painter(frame: Frame, look: Palette): (s: Solid) => Paint {
     const lit = (key: RouteKey | null | undefined) => (key && s.owner.includes(key) ? (s.owner.length > 1 ? 0.4 : 1) : 0)
     const light = lit(at) * arrived + lit(from) * (1 - arrived)
     const mute = at ? RECEDE * (1 - Math.min(1, light)) : 0
-    const id = `${s.chapter}|${mini ? s.owner.length === 1 && lit(at) : mute}`
+    const lantern = !!mini && s.owner.length === 1 && !!frame.lit?.includes(s.owner[0])
+    const id = `${s.chapter}|${mini ? `${s.owner.length === 1 && lit(at)}|${lantern}` : mute}`
     let paint = cache.get(id)
     if (!paint) {
-      paint = mini ? miniPaint(PALETTES[s.chapter], s.owner.length === 1 && lit(at) === 1) : paintFor(look, PALETTES[s.chapter], mute)
+      paint = mini ? miniPaint(PALETTES[s.chapter], s.owner.length === 1 && lit(at) === 1, lantern) : paintFor(look, PALETTES[s.chapter], mute)
       cache.set(id, paint)
     }
     return paint
@@ -393,7 +398,7 @@ function drawIso(ctx: CanvasRenderingContext2D, frame: Frame, look: Palette): vo
     ctx.fillStyle = 'rgba(255,244,214,0.3)'
     for (const s of visible.filter(alight)) {
       const [l, t, r, b] = s.bounds
-      for (const size of [0.55, 0.95]) {
+      for (const size of frame.won ? [0.55, 0.95, 1.6] : [0.55, 0.95]) {
         ctx.beginPath()
         ctx.arc(((l + r) / 2) * u + ox, ((t + b) / 2) * u + oy, size * u, 0, Math.PI * 2)
         ctx.fill()
@@ -408,7 +413,8 @@ function drawIso(ctx: CanvasRenderingContext2D, frame: Frame, look: Palette): vo
   if (mini) return
   // On the move the walker can pass behind something: paint that back over it.
   const body = { x: character.x - WALKER.w / 2, y: character.y - WALKER.d / 2, z: character.z, ...WALKER }
-  const infront = visible.filter((s) => overlapOnScreen(s, body) && !isBehind(s, body))
+  // Not the step it is climbing onto, though: a ledge barely above the feet hides nobody.
+  const infront = visible.filter((s) => s.z + s.h > character.z + STEP && overlapOnScreen(s, body) && !isBehind(s, body))
   if (!infront.length) return
   ctx.save()
   ctx.beginPath()

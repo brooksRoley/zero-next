@@ -18,6 +18,8 @@ export type WorldState = {
   found: readonly RouteKey[]
   /** The visitor is walking the world with the arrow keys, and the page has stepped aside. */
   walking: boolean
+  /** They have walked at least once this visit. */
+  walked: boolean
   /** The arrows held, as a direction on screen. Zero when standing still. */
   heading: Pt
   /** Counts the hops asked for. */
@@ -32,7 +34,7 @@ const FOUND_KEY = 'br_world_found'
 const LIT_KEY = 'br_world_lanterns'
 const STILL: Pt = { x: 0, y: 0 }
 const INITIAL: WorldState = {
-  at: null, from: null, progress: 0, found: [], walking: false, heading: STILL, hops: 0, near: null, lit: [],
+  at: null, from: null, progress: 0, found: [], walking: false, walked: false, heading: STILL, hops: 0, near: null, lit: [],
 }
 let state: WorldState = INITIAL
 const listeners = new Set<() => void>()
@@ -105,7 +107,7 @@ export function restoreLit(isPlatform: (key: string) => boolean): void {
 
 /** Step out of the page and into the world. Needs a platform to start from. */
 export function startWalking(heading: Pt = STILL): void {
-  if (state.at && !state.walking) setWorld({ walking: true, near: state.at, heading })
+  if (state.at && !state.walking) setWorld({ walking: true, walked: true, near: state.at, heading })
 }
 
 export function stopWalking(): void {

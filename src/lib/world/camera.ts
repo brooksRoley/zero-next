@@ -39,8 +39,6 @@ export function remaining(shifts: readonly Shift[], now: number, duration: numbe
 
 /** Under this width the world is the flat strip. */
 export const STRIP_BELOW = 768
-/** From this width a stage sits inside the world, with a margin showing (globals.css). */
-export const STAGE_FRAMED_FROM = 1280
 
 const clamp = (lo: number, n: number, hi: number) => Math.max(lo, Math.min(hi, n))
 

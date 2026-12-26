@@ -39,7 +39,7 @@ export const SYSTEM_LAYERS = [
     desc: 'Physics-based basketball simulation compiled to WASM. Handles player movement, shot probability with contest mechanics, ball physics with 3D arc trajectories, and a synergy buff system — all running at native speed in the browser.',
     metrics: [
       { value: '60fps', label: 'Sim Tick Rate' },
-      { value: '195KB', label: 'WASM Binary' },
+      { value: '241KB', label: 'WASM Binary' },
       { value: '11', label: 'Shot Zones' },
     ],
     details: [

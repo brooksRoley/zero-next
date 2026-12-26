@@ -1,6 +1,6 @@
 // @ts-check
 import Head from 'next/head'
-import { SITE_ORIGIN } from 'src/lib/routes'
+import { route, SITE_ORIGIN } from 'src/lib/routes'
 import Link from 'next/link'
 import Reveal from 'src/components/Reveal'
 import IsoCard from 'src/components/world/IsoCard'
@@ -39,8 +39,8 @@ export default function BasketballPlatformPage() {
       `}</style>
 
       <header className="px-4 pt-6 sm:px-6">
-        <Link href="/" className="block w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-sm text-ink-300 hover:text-ink-100 transition-colors">
-          &larr; Back
+        <Link href={route('basketball').href} className="block w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-sm text-ink-300 hover:text-ink-100 transition-colors">
+          &larr; Basketball
         </Link>
       </header>
 
@@ -152,7 +152,7 @@ export default function BasketballPlatformPage() {
               {[
                 {
                   title: 'WASM for Simulation',
-                  desc: 'C++ compiled to WebAssembly runs the physics engine at near-native speed in the browser. The 195KB binary is smaller than most JavaScript game frameworks, and Emscripten\'s embind provides type-safe interop with zero serialization overhead.',
+                  desc: 'C++ compiled to WebAssembly runs the physics engine at near-native speed in the browser. The binary is 241KB. Emscripten\'s embind exposes a small typed API, and match state crosses to the client as JSON.',
                 },
                 {
                   title: 'Protocol-Driven Services',

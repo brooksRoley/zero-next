@@ -14,7 +14,7 @@ import WorldProvider, { usePageTransition } from 'src/components/world/WorldProv
 import { track } from 'src/lib/analytics'
 import { SITE_DESCRIPTION, SITE_TITLE } from 'src/lib/resume'
 import { SITE_ORIGIN } from 'src/lib/routes'
-import { surfaceFor } from 'src/lib/world/chapters'
+import { chapterFor, surfaceFor } from 'src/lib/world/chapters'
 
 // Client only, in its own chunk: the world is drawn after the page is readable.
 const WorldCanvas = dynamic(() => import('src/components/world/WorldCanvas'), { ssr: false })
@@ -65,10 +65,18 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta property="og:image" content={`${SITE_ORIGIN}/cover.png`} key="og:image" />
         {canonicalUrl && <meta property="og:url" content={canonicalUrl} key="og:url" />}
         {canonicalUrl && <link rel="canonical" href={canonicalUrl} key="canonical" />}
+        {/* The browser's own bar continues the sky, or the plain pages' navy. */}
+        <meta name="theme-color" content={surfaceFor(router.pathname) === 'plain' ? '#101B2B' : chapterFor(router.pathname).sky[0]} key="theme-color" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
       <WorldProvider>
+        <a
+          href="#content"
+          className="world-chrome sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-[70] focus:border focus:border-ink-600 focus:bg-ink-900 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink-50 focus:outline-none focus:ring-2 focus:ring-brass-400"
+        >
+          Skip to content
+        </a>
         {/* Login, admin and unfinished pages stand outside the world and keep the plain nav. */}
         {surfaceFor(router.pathname) === 'plain' ? (
           <NavHeader />
@@ -79,7 +87,7 @@ export default function App({ Component, pageProps }: AppProps) {
             <WorldWalk />
           </>
         )}
-        <div ref={content} className="world-content">
+        <div ref={content} id="content" tabIndex={-1} className="world-content focus:outline-none">
           <Component {...pageProps} />
         </div>
       </WorldProvider>

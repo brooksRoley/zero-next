@@ -1,11 +1,11 @@
 import { useRouter } from 'next/router'
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 import { createGameTracker } from 'src/lib/analytics'
 import { route } from 'src/lib/routes'
 import { keyForPath, surfaceFor } from 'src/lib/world/chapters'
 import type { Pt } from 'src/lib/world/iso'
 import { LANTERNS } from 'src/lib/world/roam'
-import { getWorld, setWorld, startWalking, stopWalking, useWorld } from 'src/lib/world/store'
+import { getWorld, setWorld, startWalking, stopWalking, subscribe, useWorld } from 'src/lib/world/store'
 
 // Walking the world. Left or Right on a page (or "Walk" in the map) sets the page
 // aside; the arrows then steer the character along the paths. Reaching a platform
@@ -58,6 +58,27 @@ function release(held: Set<string>, key: string): void {
   if (held.delete(key)) aim(held)
 }
 
+/** One press from a screen reader, a switch or the keyboard: walk on to the next platform, then stop. */
+function nudge(held: Set<string>, key: string): void {
+  const from = getWorld().near
+  const stop = () => {
+    clearTimeout(timer)
+    unsubscribe()
+    release(held, key)
+  }
+  const unsubscribe = subscribe(() => {
+    const { near, walking } = getWorld()
+    if (!walking || (near && near !== from)) stop()
+  })
+  // A dead end never arrives.
+  const timer = setTimeout(stop, 6000)
+  press(held, key)
+}
+
+/** From this width the page leaves room for the Walk button, so the arrows can start a walk. */
+const ARROWS_FROM = '(min-width: 1024px)'
+const mapIsOpen = () => !!document.querySelector('[role=dialog][aria-modal=true]')
+
 export default function WorldWalk() {
   const router = useRouter()
   const { pathname } = router
@@ -89,6 +110,8 @@ export default function WorldWalk() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
       if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || arrowsTaken(e.target)) return
+      // Zoomed in, or with no Walk button to say what happened, the arrows pan the page.
+      if ((window.visualViewport?.scale ?? 1) > 1 || !window.matchMedia(ARROWS_FROM).matches) return
       e.preventDefault()
       held.current.add(e.key)
       startWalking(ARROWS[e.key])
@@ -106,10 +129,13 @@ export default function WorldWalk() {
     panel.current?.focus({ preventScroll: true })
     const game = createGameTracker('lanterns')
     const before = getWorld().lit.length
+    // The game starts at the first new lantern: a walk that reaches nothing new isn't one.
+    const unsubscribe = subscribe(() => game.update({ moveCount: getWorld().lit.length - before, finished: false }))
 
     // Capture, and no further: a game left running underneath must not hear these.
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return
+      if (mapIsOpen()) return letGo()
       const onControl = e.target instanceof HTMLElement && !!e.target.closest('a, button')
       if (ARROWS[e.key]) press(keys, e.key)
       else if (e.key === 'Escape') stopWalking()
@@ -127,15 +153,16 @@ export default function WorldWalk() {
     window.addEventListener('keydown', onKeyDown, true)
     window.addEventListener('keyup', onKeyUp, true)
     window.addEventListener('blur', letGo)
+    window.addEventListener('pagehide', letGo)
     return () => {
       window.removeEventListener('keydown', onKeyDown, true)
       window.removeEventListener('keyup', onKeyUp, true)
       window.removeEventListener('blur', letGo)
+      window.removeEventListener('pagehide', letGo)
+      unsubscribe()
       keys.clear()
       delete root.dataset.walking
       const found = getWorld().lit.length - before
-      // A walk that reached nothing new isn't a game played.
-      game.update({ moveCount: found, finished: false })
       game.update({ moveCount: found, finished: true }, { end: () => ({ lanterns: getWorld().lit.length }) })
       if (back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true })
     }
@@ -146,9 +173,12 @@ export default function WorldWalk() {
       <button
         type="button"
         onClick={() => startWalking()}
-        className={`world-chrome fixed bottom-4 right-4 z-30 hidden h-11 items-center gap-2 border border-ink-600 bg-ink-900 px-3 text-sm font-medium text-ink-100 transition-colors duration-tap hover:bg-ink-800 xl:flex print:hidden ${FOCUS_RING}`}
+        className={`world-chrome fixed bottom-4 right-4 z-30 hidden h-11 items-center gap-2 border border-ink-600 bg-ink-900 px-3 text-sm font-medium text-ink-100 transition-colors duration-tap hover:bg-ink-800 lg:flex print:hidden ${FOCUS_RING}`}
       >
         Walk <span aria-hidden="true">← →</span>
+        <span className="text-ink-300">
+          {count} of {LANTERNS.length} lanterns
+        </span>
       </button>
     ) : null
   }
@@ -161,6 +191,10 @@ export default function WorldWalk() {
     onPointerUp: () => release(held.current, key),
     onPointerCancel: () => release(held.current, key),
     onLostPointerCapture: () => release(held.current, key),
+    // A real press has already walked; this is a click with no pointer behind it.
+    onClick: (e: MouseEvent) => {
+      if (e.detail === 0) nudge(held.current, key)
+    },
     onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
   })
 
@@ -170,28 +204,37 @@ export default function WorldWalk() {
       role="region"
       aria-label="Walking the map"
       tabIndex={-1}
-      className="world-chrome pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-end justify-center gap-3 p-4 focus:outline-none"
+      className="world-chrome pointer-events-none fixed inset-x-0 bottom-0 z-40 flex max-h-[calc(100dvh-4rem)] flex-wrap items-end justify-center gap-3 overflow-y-auto p-4 focus:outline-none"
     >
       <div className="pointer-events-auto w-full max-w-md border border-ink-600 bg-ink-900 p-4 text-ink-100">
-        <p aria-live="polite" className="text-lg font-semibold text-ink-50">
+        {/* Announces platforms only; "out on the path" between each pair would be noise. */}
+        <p aria-live="polite" className="sr-only">
+          {near ? route(near).label : ''}
+        </p>
+        <p aria-hidden="true" className="text-lg font-semibold text-ink-50">
           {near ? route(near).label : 'Out on the path'}
         </p>
         <p className="mt-1 text-sm text-ink-200">
           {done
-            ? 'Every lantern is lit, and a hidden path has opened off the end of the signposts.'
+            ? 'Every lantern is lit, and a hidden path has opened.'
             : `${count} of ${LANTERNS.length} lanterns lit. Light them all to open a hidden path.`}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => enter.current()} disabled={!near} className={`${BUTTON} text-ink-50 disabled:text-ink-300`}>
+          <button type="button" onClick={() => enter.current()} aria-disabled={!near} className={`${BUTTON} text-ink-50 aria-disabled:text-ink-300`}>
             Go in
           </button>
+          {done && (
+            <button type="button" onClick={() => router.push(route('luminousFlow').href)} className={`${BUTTON} text-brass-400`}>
+              See what opened
+            </button>
+          )}
           <button type="button" onClick={stopWalking} className={BUTTON}>
             Back to the page
           </button>
-          <p className="hidden text-xs text-ink-300 md:block">Arrows walk, Enter goes in, Space hops, Esc goes back</p>
+          <p className="walk-keys text-xs text-ink-300">Arrows walk, Enter goes in, Space hops, Esc goes back</p>
         </div>
       </div>
-      <div className="pointer-events-auto grid grid-cols-3 gap-1 md:hidden">
+      <div className="walk-pad pointer-events-auto grid-cols-3 gap-1">
         {PAD.map(([key, label, sign, place]) => (
           <button
             key={key}

@@ -138,6 +138,15 @@ describe('level select', () => {
     expect(screen.getByText('Every path found')).toBeTruthy()
   })
 
+  it('shows which lanterns are lit, and how many', () => {
+    act(() => setWorld({ lit: ['home', 'resume'] }))
+    const dialog = openMap()
+    const marked = within(dialog).getAllByRole('link').filter((a) => /lantern lit/.test(a.textContent ?? ''))
+    expect(marked.map((a) => a.getAttribute('href')).sort()).toEqual(['/', '/resume'])
+    expect(within(dialog).getByText(/2 of \d+ lanterns lit/)).toBeTruthy()
+    act(() => setWorld({ lit: [] }))
+  })
+
   it('keeps Tab inside, in both directions', () => {
     const dialog = openMap()
     const close = within(dialog).getByRole('button', { name: 'Close' })

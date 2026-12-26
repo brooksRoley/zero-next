@@ -163,7 +163,8 @@ describe('page transition', () => {
       [DURATION.enter, EASING.settle],
     ])
     expect(hiding()).toEqual([])
-    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+    // Next puts a new page at its top, and Back where the visitor was. This must not undo that.
+    expect(window.scrollTo).not.toHaveBeenCalled()
   })
 
   it('leaves the page visible after an error, a second click, or a load that never ends', () => {
@@ -203,6 +204,5 @@ describe('page transition', () => {
     start('/theater')
     complete('/theater')
     expect(plays).toEqual([])
-    expect(window.scrollTo).toHaveBeenCalled()
   })
 })

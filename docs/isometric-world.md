@@ -56,9 +56,10 @@ pages with their own keys (games, tools) never lose them: there, and on phones, 
 
 - **The game.** Every platform has a lantern. Reaching it lights it, for good, in this browser. All 31 open the
   hidden path. It is an excuse to see the whole site, so there is no timer, score or way to lose.
-- **Steering.** The character can't leave the paths. A held arrow follows bends; it only chooses at junctions.
-  `roam.test.ts` proves every lantern can be reached with the arrows alone.
-- **Measured** as the game `lanterns` (`game_start`, `game_end` with the number lit). A walk that lights nothing
+- **Steering.** The character can't leave the paths. A held arrow follows bends; it only chooses at junctions,
+  where each platform's arrows are shared out so that every exit has its own. The opposite arrow always goes back. `roam.test.ts`
+  proves every lantern can be reached one arrow at a time: testing with diagonals once hid a corner nobody could leave.
+- **Measured** as the game `lanterns` (`game_start` at the first new lantern, `game_end` with the number lit). A walk that lights nothing
   new is not counted.
 
 ## Phases
@@ -75,7 +76,7 @@ pages with their own keys (games, tools) never lose them: there, and on phones, 
 | Colour and surfaces | `tailwind.config.js`, `globals.css`, `chapters.ts`, `IsoCard.tsx`, `ART_DIRECTION.md` |
 | Level and renderer | `iso.ts`, `level.ts`, `draw.ts`, `WorldCanvas.tsx` |
 | Navigation and access | `store.ts`, `WorldProvider.tsx`, `WorldNav.tsx`, `_app.tsx`, `NavHeader.jsx` |
-| Home | `index.tsx`, `deepDive.ts`, `DepthGauge.tsx`, `DeepDiveField.tsx` |
+| Home | `index.tsx`, `deepDive.ts`, `DepthGauge.tsx` |
 | Pages | resume, work, contact, basketball, theater, case studies, 404 |
 
 ## Before it can merge

@@ -572,6 +572,18 @@ img {
   opacity: 0;
   transition: opacity var(--dur-ui) var(--ease-exit), visibility 0s var(--dur-ui);
 }
+/* The on-screen arrows go wherever there is a finger, however wide the screen. */
+.walk-pad {
+  display: none;
+}
+@media (max-width: 767.98px), (any-pointer: coarse) {
+  .walk-pad {
+    display: grid;
+  }
+  .walk-keys {
+    display: none;
+  }
+}
 /* What shows past the end of a rubber-band scroll. */
 html:is([data-surface='page'], [data-surface='stage']) {
   background-color: var(--sky-top);

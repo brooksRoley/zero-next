@@ -18,25 +18,6 @@ function hold(from: Roamer, dir: Pt) {
 }
 
 describe('walking with the arrow keys', () => {
-  // The game can only be won if every lantern can be reached by steering.
-  it('reaches every platform from home, using nothing but the arrows', () => {
-    const seen = new Set<RouteKey>(['home'])
-    const id = (r: Roamer) => `${r.at}>${r.to}@${r.along.toFixed(1)}`
-    const tried = new Set<string>()
-    const queue: Roamer[] = [roamFrom(g, 'home')]
-    while (queue.length && tried.size < 5000) {
-      const r = queue.shift() as Roamer
-      if (tried.has(id(r))) continue
-      tried.add(id(r))
-      for (const d of DIRS) {
-        const { roamer, arrived } = hold(r, d)
-        if (arrived) seen.add(arrived)
-        queue.push(roamer)
-      }
-    }
-    expect(LANTERNS.filter((k) => !seen.has(k))).toEqual([])
-  })
-
   it('one held arrow follows a winding path, and goes where the map says', () => {
     const from = (dir: Pt) => hold(roamFrom(g, 'home'), dir).arrived
     // The viaduct to the tower turns four times.
@@ -76,5 +57,81 @@ describe('walking with the arrow keys', () => {
     expect(g.tops.has('luminousFlow')).toBe(false)
     expect(roamGraph(['luminousFlow']).tops.has('luminousFlow')).toBe(true)
     expect(LANTERNS).not.toContain('luminousFlow')
+  })
+
+  // The game can only be won if every lantern can be reached by steering.
+  // Two keys at once is a trick, not a control: everything must work one arrow at a time.
+  const SINGLE = DIRS.filter((d) => !d.x || !d.y)
+  const walk = (r: Roamer, dir: Pt) => {
+    let now = steer(g, r, dir)
+    for (let i = 0; i < 2000; i++) {
+      const { roamer, moved, arrived } = advance(g, now, dir, 0.15)
+      now = roamer
+      if (arrived || !moved) return { roamer: now, arrived }
+    }
+    throw new Error('walked for ever')
+  }
+  const reach = (from: RouteKey) => {
+    const seen = new Set<RouteKey>([from])
+    const tried = new Set<string>()
+    const queue: Roamer[] = [roamFrom(g, from)]
+    while (queue.length) {
+      const r = queue.shift() as Roamer
+      const id = `${r.at}>${r.to}<${r.prev}@${r.along.toFixed(1)}|${r.last?.x},${r.last?.y}`
+      if (tried.has(id)) continue
+      tried.add(id)
+      for (const d of SINGLE) {
+        const { roamer, arrived } = walk(r, d)
+        if (arrived) seen.add(arrived)
+        queue.push(roamer)
+      }
+    }
+    return seen
+  }
+
+  it.each(['home', 'resume', 'pente', 'barrel', 'guestbook'] as RouteKey[])('from %s, single arrows reach every platform', (from) => {
+    const seen = reach(from)
+    expect(LANTERNS.filter((k) => !seen.has(k))).toEqual([])
+  })
+
+  it('the opposite arrow goes back the way you came', () => {
+    const wrong: string[] = []
+    for (const from of LANTERNS) {
+      for (const d of SINGLE) {
+        const out = walk(roamFrom(g, from), d)
+        if (!out.arrived || out.arrived === from) continue
+        const back = walk(out.roamer, { x: -d.x, y: -d.y })
+        if (back.arrived !== from) wrong.push(`${from} ${d.x},${d.y} ${out.arrived} -> ${back.arrived}`)
+      }
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('a new arrow on the edge of a platform steps on and goes the new way', () => {
+    let r = steer(g, roamFrom(g, 'home'), { x: 0, y: -1 })
+    while (platformAt(g, r) !== 'theater') r = advance(g, r, { x: 0, y: -1 }, 0.15).roamer
+    let now = steer(g, r, { x: -1, y: 0 })
+    const names: (RouteKey | null)[] = []
+    for (let i = 0; i < 400; i++) {
+      const { roamer, arrived } = advance(g, now, { x: -1, y: 0 }, 0.15)
+      now = roamer
+      if (arrived) names.push(arrived)
+      if (names.length === 2) break
+    }
+    expect(names).toEqual(['theater', 'pente'])
+  })
+
+  it.each([[], ['luminousFlow']] as RouteKey[][])('every neighbour is one arrow away (found: %s)', (...found) => {
+    const all = roamGraph(found)
+    for (const key of all.tops.keys()) {
+      const exits = all.exits.get(key) ?? []
+      expect(exits.length, key).toBeLessThanOrEqual(4)
+      const goes = SINGLE.map((d) => advance(all, steer(all, roamFrom(all, key), d), d, 200).arrived)
+      expect(new Set(goes.filter((k) => k && k !== key)).size, `${key}: ${goes}`).toBe(exits.length)
+    }
+  })
+
+  it('opening the hidden path moves nobody', () => {
+    expect(roamGraph(['luminousFlow']).nodes.map((n) => n.p)).toEqual(g.nodes.map((n) => n.p))
   })
 })

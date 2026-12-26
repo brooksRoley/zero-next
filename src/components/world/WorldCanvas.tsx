@@ -93,7 +93,8 @@ export default function WorldCanvas() {
       if (!roamer) return
       const { heading, found, near } = last
       const graph = roamGraph(found)
-      const dt = Math.min(50, now - stepped) / 1000
+      // A frame's clock can read a little earlier than the key press or resize before it.
+      const dt = Math.max(1, Math.min(50, now - stepped)) / 1000
       stepped = now
       if ((!heading.x && !heading.y) || now < resting) return
       let went = advance(graph, roamer, heading, PACE * dt)
@@ -148,6 +149,7 @@ export default function WorldCanvas() {
         from: walk?.from,
         arrived: walk ? ease((now - walk.start) / DURATION.enter) : 1,
         lit,
+        won: LANTERNS.every((k) => lit.includes(k)),
         quiet: !roamer && isCrowded(width, unit, anchorFor(width, height, surface, progress), surface),
       })
       // Held at a dead end, there is nothing to draw until the arrows change.
@@ -188,7 +190,7 @@ export default function WorldCanvas() {
           lastNear = after.at
           stepped = now
           resting = 0
-          light(after.at)
+          reach(after.at)
         }
         if (after.at) {
           if (flat === strip()) panFrom(shown, target(after.at, after.progress), now)

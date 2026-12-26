@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { INTERNAL_ROUTE_KEYS, ROUTE_KEYS, ROUTES, route, type RouteKey } from 'src/lib/routes'
 import { CHAPTER_OF, CHAPTERS, keyForPath, type ChapterId } from 'src/lib/world/chapters'
 import { isHidden } from 'src/lib/world/level'
+import { LANTERNS } from 'src/lib/world/roam'
 import { startWalking, useWorld } from 'src/lib/world/store'
 
 // The whole site as a list of real links, grouped by chapter. The picture above
@@ -29,7 +30,8 @@ export default function LevelSelect({ onClose, opener }: Props) {
   const panel = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const found = useWorld((s) => s.found)
-  const [lit, setLit] = useState<RouteKey | null>(null)
+  const lit = useWorld((s) => s.lit)
+  const [hovered, setHovered] = useState<RouteKey | null>(null)
 
   const keys = useMemo(() => INTERNAL_ROUTE_KEYS.filter((k) => !isHidden(k) || found.includes(k)), [found])
   const unfound = INTERNAL_ROUTE_KEYS.length - keys.length
@@ -91,7 +93,7 @@ export default function LevelSelect({ onClose, opener }: Props) {
   const linkClass = (k: RouteKey) =>
     `flex min-h-[2.75rem] items-center border-l-2 px-3 py-1 text-sm transition-colors duration-tap hover:bg-ink-700 md:min-h-[2rem] ${FOCUS_RING} ${
       k === here ? 'border-brass-400 font-semibold text-ink-50' : 'border-transparent text-ink-100'
-    } ${k === lit ? 'bg-ink-700' : ''}`
+    } ${k === hovered ? 'bg-ink-700' : ''}`
 
   return createPortal(
     <div
@@ -135,13 +137,18 @@ export default function LevelSelect({ onClose, opener }: Props) {
           </button>
         </div>
 
-        <LevelPicture onHover={setLit} />
+        <LevelPicture onHover={setHovered} />
 
         <div className="grid gap-x-6 gap-y-5 p-4 sm:grid-cols-2 lg:grid-cols-6">
           {chapters.map(({ id, name, keys: inChapter }) => (
             <section key={id} aria-labelledby={`level-select-${id}`} className={id === 'games' ? 'lg:col-span-2' : ''}>
               <h3 id={`level-select-${id}`} className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-ink-300">
                 {name}
+                {lit.length > 0 && (
+                  <span className="ml-2 font-normal normal-case tracking-normal">
+                    {inChapter.filter((k) => lit.includes(k)).length} of {inChapter.length} lit
+                  </span>
+                )}
               </h3>
               <ul className={id === 'games' ? 'lg:columns-2 lg:gap-x-2' : ''}>
                 {inChapter.map((k) => (
@@ -154,6 +161,12 @@ export default function LevelSelect({ onClose, opener }: Props) {
                       className={linkClass(k)}
                     >
                       {route(k).label}
+                      {lit.includes(k) && (
+                        <>
+                          <span aria-hidden="true" className="ml-2 h-2 w-2 shrink-0 bg-brass-400" />
+                          <span className="sr-only">, lantern lit</span>
+                        </>
+                      )}
                     </Link>
                   </li>
                 ))}
@@ -175,6 +188,9 @@ export default function LevelSelect({ onClose, opener }: Props) {
             </a>
           ))}
           <p className="ml-auto px-3">
+            {LANTERNS.filter((k) => lit.includes(k)).length} of {LANTERNS.length} lanterns lit
+          </p>
+          <p className="px-3">
             {unfound === 0 ? 'Every path found' : `${unfound} ${unfound === 1 ? 'path' : 'paths'} still hidden`}
           </p>
         </div>

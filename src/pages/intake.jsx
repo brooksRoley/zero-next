@@ -21,7 +21,7 @@ const CONTACTS = [
     key: 'linkedin',
     href: 'https://www.linkedin.com/in/brooksroley',
     title: 'LinkedIn',
-    detail: 'linkedin.com/in/brooksroley',
+    detail: 'in/brooksroley',
     external: true,
   },
   {

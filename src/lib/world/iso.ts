@@ -29,11 +29,6 @@ export function prismFaces(p: Prism, unit = 1): Faces {
   }
 }
 
-/** Painter's order: far boxes first. Correct for boxes that don't interpenetrate. */
-export function drawOrder(a: Vec3, b: Vec3): number {
-  return a.x + a.y + a.z - (b.x + b.y + b.z)
-}
-
 /** The box's outline on screen: one flat hexagon behind its three faces. */
 export function silhouette(p: Prism, unit = 1): Pt[] {
   const at = (x: number, y: number, z: number) => project({ x: p.x + x, y: p.y + y, z: p.z + z }, unit)
@@ -68,7 +63,7 @@ export function isBehind(a: Prism, b: Prism): boolean {
 
 /**
  * Painter's order for boxes of any size, by sorting on "is behind" itself.
- * `drawOrder` compares corners, which is wrong once a long bridge passes a
+ * Comparing corners is wrong once a long bridge passes a
  * tall tower. Returns indexes, far to near. Runs once per level.
  */
 export function paintOrder(boxes: readonly Prism[]): number[] {
