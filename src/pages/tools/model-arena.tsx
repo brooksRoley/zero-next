@@ -8,6 +8,7 @@ import {
   type AIModel,
 } from "src/lib/ai-providers/models";
 import { track } from "src/lib/analytics";
+import { useAvailableModels } from "src/hooks/useAvailableModels";
 
 /* ── Types ── */
 type StoredKeys = {
@@ -136,7 +137,7 @@ function EmailGate({
         <h2 className="text-lg font-semibold text-[#E9E3D6]">
           You&apos;ve hit today&apos;s free limit
         </h2>
-        <p className="mt-2 text-sm text-[#E9E3D6]/60">
+        <p className="mt-2 text-sm text-[#E9E3D6]/70">
           That&apos;s {FREE_DAILY_BATTLES} free runs on the house. Drop your email
           to unlock {EMAIL_BONUS_BATTLES} more today — or bring your own API key
           for unlimited runs.
@@ -149,7 +150,7 @@ function EmailGate({
             onChange={(e) => setEmail(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
             placeholder="you@example.com"
-            className="flex-1 rounded-lg border border-[#DED9CE]/30 bg-[#2F3C50]/40 px-3 py-2 text-sm text-[#E9E3D6] placeholder-[#E9E3D6]/40 focus:border-[#DED9CE]/70 focus:outline-none"
+            className="flex-1 rounded-lg border border-[#DED9CE]/30 bg-[#2F3C50]/40 px-3 py-2 text-sm text-[#E9E3D6] placeholder-[#E9E3D6]/70 focus:border-[#DED9CE]/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CDA35F]"
           />
           <button
             onClick={handleSubmit}
@@ -174,7 +175,7 @@ function EmailGate({
 
         <button
           onClick={onClose}
-          className="mt-3 w-full text-xs text-[#E9E3D6]/40 hover:text-[#E9E3D6]/70 transition-colors"
+          className="mt-3 w-full text-xs text-[#E9E3D6]/70 hover:text-[#E9E3D6]/70 transition-colors"
         >
           Maybe later
         </button>
@@ -232,9 +233,9 @@ function BYOKPanel({
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border border-[#DED9CE]/20 bg-[#1A2638] p-4 shadow-2xl z-50">
-          <p className="text-xs text-[#E9E3D6]/50 mb-3">
-            Keys are stored in your browser only and sent directly to the
-            provider.
+          <p className="text-xs text-[#E9E3D6]/70 mb-3">
+            Saved in this browser. Each request passes your key through this
+            site&apos;s server to the provider; we don&apos;t store it.
           </p>
           {providers.map((p) => (
             <label key={p.id} className="block mb-2">
@@ -252,7 +253,7 @@ function BYOKPanel({
                     setLocal({ ...local, [p.id]: e.target.value })
                   }
                   placeholder={`${p.id} key`}
-                  className="flex-1 rounded-md border border-[#DED9CE]/20 bg-[#2F3C50]/30 px-2 py-1 text-xs text-[#E9E3D6] placeholder-[#E9E3D6]/30 focus:outline-none"
+                  className="flex-1 rounded-md border border-[#DED9CE]/20 bg-[#2F3C50]/30 px-2 py-1 text-xs text-[#E9E3D6] placeholder-[#E9E3D6]/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CDA35F]"
                 />
                 {local[p.id] && (
                   <button
@@ -282,21 +283,23 @@ function ModelSelector({
   value,
   onChange,
   label,
+  models,
 }: {
+  models: readonly AIModel[];
   value: string;
   onChange: (id: string) => void;
   label?: string;
 }) {
-  const groups = getModelsGroupedByProvider();
+  const groups = getModelsGroupedByProvider(models);
   return (
     <label className="block">
       {label && (
-        <span className="text-xs text-[#E9E3D6]/50 mb-1 block">{label}</span>
+        <span className="text-xs text-[#E9E3D6]/70 mb-1 block">{label}</span>
       )}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-[#DED9CE]/20 bg-[#2F3C50]/30 px-2 py-1.5 text-sm text-[#E9E3D6] focus:outline-none"
+        className="w-full rounded-lg border border-[#DED9CE]/20 bg-[#2F3C50]/30 px-2 py-1.5 text-sm text-[#E9E3D6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CDA35F]"
       >
         {groups.map((g) => (
           <optgroup key={g.providerId} label={g.providerName}>
@@ -329,7 +332,7 @@ function StreamingColumn({ col }: { col: StreamColumn }) {
             {model?.displayName || col.modelId}
           </div>
           {model && (
-            <div className="text-[10px] text-[#E9E3D6]/40">
+            <div className="text-xs text-[#E9E3D6]/70">
               via {providerNames[model.providerId] || model.providerId}
             </div>
           )}
@@ -347,7 +350,7 @@ function StreamingColumn({ col }: { col: StreamColumn }) {
       </div>
 
       {(col.ttft !== null || col.totalTime !== null) && (
-        <div className="mt-3 pt-2 border-t border-[#DED9CE]/10 flex gap-4 text-[10px] text-[#E9E3D6]/40">
+        <div className="mt-3 pt-2 border-t border-[#DED9CE]/10 flex gap-4 text-xs text-[#E9E3D6]/70">
           {col.ttft !== null && <span>TTFT: {col.ttft}ms</span>}
           {col.totalTime !== null && <span>Total: {col.totalTime}ms</span>}
           {col.tokenEstimate > 0 && <span>~{col.tokenEstimate} tokens</span>}
@@ -391,7 +394,7 @@ function Leaderboard({ battles }: { battles: BattleRecord[] }) {
     <div className="border-t border-[#DED9CE]/10 mt-4 pt-3">
       <button
         onClick={() => setOpen(!open)}
-        className="text-xs text-[#E9E3D6]/50 hover:text-[#E9E3D6]/70 transition-colors"
+        className="text-xs text-[#E9E3D6]/70 hover:text-[#E9E3D6]/70 transition-colors"
       >
         {open ? "Hide" : "Show"} Leaderboard ({battles.length} battles)
       </button>
@@ -402,7 +405,7 @@ function Leaderboard({ battles }: { battles: BattleRecord[] }) {
             return (
               <div
                 key={s.id}
-                className="flex items-center justify-between text-xs text-[#E9E3D6]/60 py-1"
+                className="flex items-center justify-between text-xs text-[#E9E3D6]/70 py-1"
               >
                 <span className="truncate mr-2">
                   {model?.displayName || s.id}
@@ -439,6 +442,18 @@ export default function ModelArena() {
   const abortRef = useRef<AbortController | null>(null);
   const openByokRef = useRef<(() => void) | null>(null);
 
+  // Only models that can answer are offered. With fewer than two there is
+  // nothing to compare, and the arena says so instead of failing on Send.
+  const available = useAvailableModels(byokKeys);
+  const models = available ?? AI_MODELS;
+  const closed = available !== null && available.length < 2;
+  useEffect(() => {
+    if (!available || available.length < 2) return;
+    const ids = available.map((m) => m.id);
+    setModelA((a) => (ids.includes(a) ? a : ids[0]));
+    setModelB((b) => (ids.includes(b) ? b : ids[1]));
+  }, [available]);
+
   // Battle mode state
   const [battleRevealed, setBattleRevealed] = useState(false);
   const [battleModelA, setBattleModelA] = useState("");
@@ -460,6 +475,7 @@ export default function ModelArena() {
   const dailyAllowance = FREE_DAILY_BATTLES + (unlocked ? EMAIL_BONUS_BATTLES : 0);
   const remaining = Math.max(0, dailyAllowance - usage);
 
+  /** Resolves to whether the model said anything at all. */
   const streamToColumn = useCallback(
     async (
       modelId: string,
@@ -467,7 +483,7 @@ export default function ModelArena() {
       colIndex: number,
       signal: AbortSignal,
       keys: StoredKeys
-    ) => {
+    ): Promise<boolean> => {
       const model = getModelById(modelId);
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -492,21 +508,22 @@ export default function ModelArena() {
         });
 
         if (!res.ok) {
-          const err = await res.json();
+          // A timeout at the host answers in plain text, not JSON.
+          const err = await res.json().catch(() => ({}));
           setColumns((prev) => {
             const next = [...prev];
             next[colIndex] = {
               ...next[colIndex],
               status: "error",
-              error: err.error || "Request failed",
+              error: err.error || "This model didn't answer. Try another one.",
             };
             return next;
           });
-          return;
+          return false;
         }
 
         const reader = res.body?.getReader();
-        if (!reader) return;
+        if (!reader) return false;
         const decoder = new TextDecoder();
 
         while (true) {
@@ -540,7 +557,7 @@ export default function ModelArena() {
           return next;
         });
       } catch (err: unknown) {
-        if (err instanceof Error && err.name === "AbortError") return;
+        if (err instanceof Error && err.name === "AbortError") return firstTokenTime !== null;
         setColumns((prev) => {
           const next = [...prev];
           next[colIndex] = {
@@ -551,9 +568,18 @@ export default function ModelArena() {
           return next;
         });
       }
+      return firstTokenTime !== null;
     },
     []
   );
+
+  /** A run that no model answered doesn't use up the day's allowance. */
+  const countRun = (answered: boolean[]) => {
+    if (hasOwnKey || !answered.some(Boolean)) return;
+    const next = loadUsage() + 1;
+    setUsage(next);
+    saveUsage(next);
+  };
 
   const handleCompare = async () => {
     if (!prompt.trim()) return;
@@ -571,17 +597,18 @@ export default function ModelArena() {
     ];
     setColumns(initCols);
 
-    await Promise.all([
+    const answered = await Promise.all([
       streamToColumn(modelA, prompt.trim(), 0, controller.signal, byokKeys),
       streamToColumn(modelB, prompt.trim(), 1, controller.signal, byokKeys),
     ]);
+    countRun(answered);
 
     setIsRunning(false);
     abortRef.current = null;
   };
 
   const pickRandomModels = (): [string, string] => {
-    const shuffled = [...AI_MODELS].sort(() => Math.random() - 0.5);
+    const shuffled = [...models].sort(() => Math.random() - 0.5);
     const first = shuffled[0];
     const second =
       shuffled.find((m) => m.providerId !== first.providerId) || shuffled[1];
@@ -609,10 +636,11 @@ export default function ModelArena() {
     ];
     setColumns(initCols);
 
-    await Promise.all([
+    const answered = await Promise.all([
       streamToColumn(a, prompt.trim(), 0, controller.signal, byokKeys),
       streamToColumn(b, prompt.trim(), 1, controller.signal, byokKeys),
     ]);
+    countRun(answered);
 
     setIsRunning(false);
     abortRef.current = null;
@@ -637,17 +665,12 @@ export default function ModelArena() {
   };
 
   const handleSend = () => {
-    if (!prompt.trim() || isRunning) return;
+    if (!prompt.trim() || isRunning || closed) return;
     // BYOK users run on their own key — no gate. Free-tier users are metered
     // per local day and prompted for an email once they exhaust the allowance.
     if (!hasOwnKey && usage >= dailyAllowance) {
       setShowGate(true);
       return;
-    }
-    if (!hasOwnKey) {
-      const next = usage + 1;
-      setUsage(next);
-      saveUsage(next);
     }
     if (mode === "compare") handleCompare();
     else handleBattle();
@@ -679,6 +702,9 @@ export default function ModelArena() {
 
   const bothDone = columns.length === 2 && columns.every((c) => c.status === "done" || c.status === "error");
 
+  // Two answers to judge, or there is no vote.
+  const canVote = bothDone && columns.every((c) => c.status === "done");
+
   return (
     <main className="min-h-screen terrain-page-bg font-sans flex flex-col">
       <Head>
@@ -690,7 +716,7 @@ export default function ModelArena() {
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="text-[#E9E3D6]/50 hover:text-[#E9E3D6] text-sm transition-colors"
+            className="text-[#E9E3D6]/70 hover:text-[#E9E3D6] text-sm transition-colors"
           >
             &larr; Home
           </Link>
@@ -713,7 +739,7 @@ export default function ModelArena() {
             className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               mode === m
                 ? "bg-[#DED9CE]/20 text-[#DED9CE]"
-                : "text-[#E9E3D6]/50 hover:text-[#E9E3D6]"
+                : "text-[#E9E3D6]/70 hover:text-[#E9E3D6]"
             }`}
           >
             {m === "compare" ? "Compare" : "Battle"}
@@ -721,31 +747,26 @@ export default function ModelArena() {
         ))}
       </div>
 
+      {closed && (
+        <p role="status" className="border-b border-[#DED9CE]/10 px-4 py-3 text-sm text-[#E9E3D6]">
+          The arena is resting: fewer than two free models are answering right now. You can still use your own key,
+          under API Keys.
+        </p>
+      )}
+
       {/* Model Selectors (Compare mode only) */}
       {mode === "compare" && (
         <div className="border-b border-[#DED9CE]/10 px-4 py-3 grid grid-cols-2 gap-4">
-          <ModelSelector value={modelA} onChange={setModelA} label="Model A" />
-          <ModelSelector value={modelB} onChange={setModelB} label="Model B" />
+          <ModelSelector value={modelA} onChange={setModelA} models={models} label="Model A" />
+          <ModelSelector value={modelB} onChange={setModelB} models={models} label="Model B" />
         </div>
       )}
 
       {mode === "battle" && columns.length === 0 && (
         <div className="px-4 py-6 text-center space-y-2">
-          <p className="text-sm text-[#E9E3D6]/60">
+          <p className="text-sm text-[#E9E3D6]/70">
             Type a prompt and hit Send. Two random models will compete blindly.
           </p>
-          {!Object.values(byokKeys).some(Boolean) && (
-            <p className="text-xs text-amber-400/70">
-              No API keys configured —{" "}
-              <button
-                onClick={() => openByokRef.current?.()}
-                className="underline hover:text-amber-400"
-              >
-                add one in API Keys
-              </button>{" "}
-              (top right) to use Groq, OpenRouter, or Cerebras.
-            </p>
-          )}
         </div>
       )}
 
@@ -770,7 +791,12 @@ export default function ModelArena() {
           </div>
 
           {/* Battle voting */}
-          {mode === "battle" && bothDone && !battleRevealed && (
+          {mode === "battle" && bothDone && !canVote && (
+            <p className="mt-6 text-center text-sm text-[#E9E3D6]/70">
+              Not every model answered, so there&apos;s nothing to judge. Re-run to try two others.
+            </p>
+          )}
+          {mode === "battle" && canVote && !battleRevealed && (
             <div className="flex gap-3 justify-center mt-6">
               <button
                 onClick={() => handleVote("a")}
@@ -795,7 +821,7 @@ export default function ModelArena() {
 
           {/* Battle reveal */}
           {mode === "battle" && battleRevealed && (
-            <div className="text-center mt-4 text-sm text-[#E9E3D6]/60">
+            <div className="text-center mt-4 text-sm text-[#E9E3D6]/70">
               <p>
                 Model A: <strong className="text-[#E9E3D6]">{getModelById(battleModelA)?.displayName || battleModelA}</strong>
                 {" | "}
@@ -809,13 +835,13 @@ export default function ModelArena() {
             <div className="flex gap-2 justify-center mt-4">
               <button
                 onClick={handleSend}
-                className="px-4 py-1.5 rounded-lg text-xs text-[#E9E3D6]/50 hover:text-[#E9E3D6] border border-[#DED9CE]/15 transition-colors"
+                className="px-4 py-1.5 rounded-lg text-xs text-[#E9E3D6]/70 hover:text-[#E9E3D6] border border-[#DED9CE]/15 transition-colors"
               >
                 Re-run
               </button>
               <button
                 onClick={handleClear}
-                className="px-4 py-1.5 rounded-lg text-xs text-[#E9E3D6]/50 hover:text-[#E9E3D6] border border-[#DED9CE]/15 transition-colors"
+                className="px-4 py-1.5 rounded-lg text-xs text-[#E9E3D6]/70 hover:text-[#E9E3D6] border border-[#DED9CE]/15 transition-colors"
               >
                 Clear
               </button>
@@ -830,21 +856,9 @@ export default function ModelArena() {
       {/* Empty state when no columns */}
       {columns.length === 0 && mode === "compare" && (
         <div className="flex-1 flex flex-col items-center justify-center gap-2">
-          <p className="text-sm text-[#E9E3D6]/50">
+          <p className="text-sm text-[#E9E3D6]/70">
             Pick two models, type a prompt below, and compare responses.
           </p>
-          {!Object.values(byokKeys).some(Boolean) && (
-            <p className="text-xs text-amber-400/70">
-              Requires an API key —{" "}
-              <button
-                onClick={() => openByokRef.current?.()}
-                className="underline hover:text-amber-400"
-              >
-                add one in API Keys
-              </button>{" "}
-              (top right).
-            </p>
-          )}
         </div>
       )}
 
@@ -857,19 +871,19 @@ export default function ModelArena() {
             onKeyDown={handleKeyDown}
             placeholder="Enter a prompt to compare models…"
             rows={2}
-            className="flex-1 resize-none rounded-lg border border-[#DED9CE]/40 bg-[#2F3C50]/50 px-3 py-2 text-sm text-[#E9E3D6] placeholder-[#E9E3D6]/50 focus:border-[#DED9CE]/70 focus:outline-none"
+            className="flex-1 resize-none rounded-lg border border-[#DED9CE]/40 bg-[#2F3C50]/50 px-3 py-2 text-sm text-[#E9E3D6] placeholder-[#E9E3D6]/70 focus:border-[#DED9CE]/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CDA35F]"
             disabled={isRunning}
           />
           <button
             onClick={handleSend}
-            disabled={!prompt.trim() || isRunning}
+            disabled={!prompt.trim() || isRunning || closed}
             className="px-4 py-2 rounded-lg text-sm font-medium bg-[#DED9CE]/30 text-[#DED9CE] hover:bg-[#DED9CE]/40 transition-colors disabled:opacity-40"
           >
             {isRunning ? "Running…" : "Send"}
           </button>
         </div>
         {!hasOwnKey && (
-          <p className="mt-2 text-[10px] text-[#E9E3D6]/40 text-right">
+          <p className="mt-2 text-xs text-[#E9E3D6]/70 text-right">
             {remaining} free {remaining === 1 ? "run" : "runs"} left today
             {!unlocked && remaining <= 3 && (
               <>

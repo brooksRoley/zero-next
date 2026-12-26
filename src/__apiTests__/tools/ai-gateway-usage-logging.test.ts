@@ -16,13 +16,17 @@ type OnFinish = (event: { totalUsage: { inputTokens?: number; outputTokens?: num
 let capturedOnFinish: OnFinish | undefined;
 const streamTextSpy = vi.fn((opts: { onFinish?: OnFinish }) => {
   capturedOnFinish = opts.onFinish;
-  return { pipeTextStreamToResponse: (_res: unknown) => {} };
+  return {
+    fullStream: (async function* () {
+      yield { type: "text-delta", id: "1", text: "hi" };
+    })(),
+  };
 });
 vi.mock("ai", () => ({
   streamText: (opts: { onFinish?: OnFinish }) => streamTextSpy(opts),
 }));
 
-const VALID_MODEL = "openrouter/nemotron-3-super"; // providerId: openrouter
+const VALID_MODEL = "openrouter/nemotron-nano-omni"; // providerId: openrouter
 
 function createMockReq(body: unknown, ip: string): any {
   return { method: "POST", headers: { "x-forwarded-for": ip }, body };
@@ -39,6 +43,7 @@ function createMockRes(): any {
     return res;
   };
   res.setHeader = () => res;
+  res.on = res.off = res.writeHead = res.write = res.end = () => res;
   return res;
 }
 

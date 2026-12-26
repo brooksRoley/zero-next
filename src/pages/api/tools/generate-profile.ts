@@ -10,6 +10,9 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createRateLimiter } from "src/lib/rate-limit";
 import { logLlmUsage } from "src/lib/ai-providers/usageLog";
 
+/** Vercel ends a function after about ten seconds unless it asks for longer. */
+export const config = { maxDuration: 60 };
+
 const limiter = createRateLimiter(10, 60 * 60 * 1000); // 10 per hour
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
