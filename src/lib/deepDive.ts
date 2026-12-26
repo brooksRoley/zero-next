@@ -140,6 +140,7 @@ export const COPY = {
     body:
       'The questions I keep coming back to: how a game teaches without saying so, ' +
       'and how to measure whether a change made anything better.',
+    gallery: 'And eight equations for company, each fed a clock, so they weave, bloom and swirl on their own.',
   },
   sunlit: { heading: 'Near the surface: selected work' },
   twilight: { heading: 'Ten years, in the half-light' },

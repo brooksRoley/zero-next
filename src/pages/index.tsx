@@ -2,6 +2,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import DepthGauge, { type DepthGaugeHandle } from 'src/components/DepthGauge'
+import EquationSky from 'src/components/EquationSky'
 import IsoCard from 'src/components/world/IsoCard'
 import { altitudeAt, COPY, isSky, PAGE_ORDER, SURFACE_LINE, zoneAt, type ZoneId } from 'src/lib/deepDive'
 import { prefersReducedMotion } from 'src/lib/motion'
@@ -30,7 +31,10 @@ import { reveal, useWorld } from 'src/lib/world/store'
 // inserting it after load and moving the scroll: that was the layout shift, and
 // it put two sections ahead of the h1. With the sky last, everything is in the
 // server's HTML, the hero is first on screen and in the page's DOM and tab
-// order, and nothing moves on load. The gauge still draws the sky on top, and
+// order, and nothing moves on load.
+//
+// Space, last in the page, holds the animated equations (EquationSky), so
+// their pause button comes after the h1 in tab order like everything else. The gauge still draws the sky on top, and
 // the gauge and cues are plain #section links, so they work without JavaScript.
 
 const EMAIL = 'brooksroley@gmail.com'
@@ -331,6 +335,8 @@ export default function Home() {
         <p className={zoneTag}>100 km up</p>
         <h2 className={heading}>{COPY.space.heading}</h2>
         <p className="mt-5 text-[15px] leading-7">{COPY.space.body}</p>
+        <p className="mt-4 text-[15px] leading-7">{COPY.space.gallery}</p>
+        <EquationSky />
         <p className="mt-8">
           <Cue to="surface" arrow="↓" onJump={jump}>
             back down to the water
