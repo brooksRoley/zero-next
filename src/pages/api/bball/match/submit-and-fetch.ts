@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { applyBballCors } from "src/lib/bballCors";
+import { matchLimiter, overLimit } from "src/lib/bballLimits";
 import { loadRoster } from "src/lib/bball/roster";
 import { sanitizeBoard } from "src/lib/bball/validateBoard";
 import { randomInt } from "crypto";
@@ -46,6 +47,7 @@ async function fetchGhosts(round_number: number, run_id: string) {
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (applyBballCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).end();
+  if (overLimit(matchLimiter, req, res)) return;
 
   const { run_id, round_number, board_data } = (req.body ?? {}) as {
     run_id?: unknown;

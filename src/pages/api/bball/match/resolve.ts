@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { applyBballCors } from "src/lib/bballCors";
+import { matchLimiter, overLimit } from "src/lib/bballLimits";
 import { lossDamage } from "src/lib/bballDamage";
 import { loadRoster } from "src/lib/bball/roster";
 import { isMissingColumn } from "src/lib/bball/pgErrors";
@@ -16,6 +17,7 @@ const MAX_ROUNDS = 10; // mirrors economy.js MAX_ROUNDS
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (applyBballCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).end();
+  if (overLimit(matchLimiter, req, res)) return;
 
   const { run_id, round_number, result, margin, overtime, rules_version, offense, coverage } = (req.body ?? {}) as {
     run_id?: unknown;
