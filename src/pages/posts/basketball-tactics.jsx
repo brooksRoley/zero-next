@@ -2,6 +2,7 @@
 import Head from 'next/head'
 import { SITE_ORIGIN } from 'src/lib/routes'
 import Link from 'next/link'
+import IsoCard from 'src/components/world/IsoCard'
 
 const statPlayers = [
   { name: 'LeBron James',      pos: 'F',  pts: 25.7, reb: 7.3,  ast: 8.3,  gp: 71 },
@@ -24,10 +25,10 @@ function StatBar({ label, value, max, color }) {
   const pct = Math.min(value / max, 1) * 100
   return (
     <div className="flex-1">
-      <p className="text-[10px] text-ink-400 mb-1 font-mono uppercase tracking-widest">{label}</p>
-      <div className="h-1.5 rounded-full bg-ink-800 overflow-hidden">
+      <p className="text-[10px] text-ink-300 mb-1 font-mono uppercase tracking-widest">{label}</p>
+      <div className="h-1.5 bg-ink-800 overflow-hidden">
         <div
-          className="h-full rounded-full transition-all duration-700"
+          className="h-full transition-all duration-700"
           style={{ width: `${pct}%`, background: color }}
         />
       </div>
@@ -38,26 +39,26 @@ function StatBar({ label, value, max, color }) {
 
 function PlayerCard({ player }) {
   return (
-    <div className="rounded-xl border border-ink-700/40 bg-ink-900/60 p-4">
+    <IsoCard className="p-5">
       <div className="flex justify-between items-start mb-3">
         <div>
-          <p className="font-semibold text-white">{player.name}</p>
-          <p className="text-xs text-ink-400">{posLabel(player.pos)}</p>
+          <p className="font-semibold text-ink-50">{player.name}</p>
+          <p className="text-xs text-ink-300">{posLabel(player.pos)}</p>
         </div>
-        <span className="text-xs text-ink-500 font-mono">{player.gp} GP</span>
+        <span className="text-xs text-ink-300 font-mono">{player.gp} GP</span>
       </div>
       <div className="flex gap-3">
-        <StatBar label="PTS" value={player.pts} max={MAX_PTS} color="#facc15" />
-        <StatBar label="REB" value={player.reb} max={15}       color="#f97316" />
-        <StatBar label="AST" value={player.ast} max={12}       color="#60a5fa" />
+        <StatBar label="PTS" value={player.pts} max={MAX_PTS} color="#552583" />
+        <StatBar label="REB" value={player.reb} max={15}       color="#B45309" />
+        <StatBar label="AST" value={player.ast} max={12}       color="#1D4ED8" />
       </div>
-    </div>
+    </IsoCard>
   )
 }
 
 function CourtSVG() {
   return (
-    <svg viewBox="0 0 400 280" className="w-full rounded-xl border border-ink-700/40" style={{ background: '#1a0f05' }}>
+    <svg viewBox="0 0 400 280" className="w-full border border-ink-700" style={{ background: '#1a0f05' }}>
       {/* Court surface */}
       <rect x="10" y="10" width="380" height="260" rx="4" fill="#7c3a1a" opacity="0.4" />
       {/* Outer boundary */}
@@ -107,7 +108,7 @@ function CourtSVG() {
 
 export default function BasketballTacticsPage() {
   return (
-    <main className="min-h-screen bg-ink-950 text-white font-sans">
+    <main className="min-h-screen text-ink-100 font-sans">
       <Head>
         <title>Lakers Tactics iOS | Brooks Roley</title>
         <meta name="description" content="SwiftUI iOS app for Lakers basketball data — live game scores, roster season averages, and an interactive tactics board." />
@@ -117,31 +118,31 @@ export default function BasketballTacticsPage() {
       </Head>
 
       {/* Header */}
-      <header className="border-b border-ink-800/60 px-6 py-4">
-        <Link href="/" className="text-sm text-ink-400 hover:text-ink-200 transition-colors">
+      <header className="px-4 pt-6 sm:px-6">
+        <Link href="/" className="block w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-sm text-ink-300 hover:text-ink-100 transition-colors">
           ← Back
         </Link>
       </header>
 
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <div className="max-w-3xl mx-auto xl:ml-[8vw] px-4 sm:px-6 py-10 sm:py-14">
         {/* Title block */}
-        <div className="mb-10">
+        <IsoCard className="mb-10 p-6 sm:p-10">
           <div className="flex items-center gap-3 mb-4">
             <span className="text-2xl">🏀</span>
-            <span className="text-xs font-mono uppercase tracking-widest text-ink-400">SwiftUI · iOS · REST API</span>
+            <span className="text-xs font-mono uppercase tracking-widest text-ink-300">SwiftUI · iOS · REST API</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">Lakers Tactics</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink-50 mb-4">Lakers Tactics</h1>
           <p className="text-ink-300 text-lg leading-relaxed">
             A native iOS app for the LA Lakers ecosystem — live game scores, season-average stat cards
             with animated bar charts pulled from a REST API, and an interactive half-court tactics board
             for diagramming plays.
           </p>
-        </div>
+        </IsoCard>
 
         {/* Stack chips */}
         <div className="flex flex-wrap gap-2 mb-10">
           {['Swift', 'SwiftUI', 'async/await', 'MVVM', 'REST API', 'UIKit bridge', 'Combine'].map(t => (
-            <span key={t} className="text-xs px-2.5 py-1 rounded-full border border-ink-700/60 bg-ink-900/60 text-ink-300 font-mono">
+            <span key={t} className="text-xs px-2.5 py-1 border border-ink-700 bg-ink-900 text-ink-300 font-mono">
               {t}
             </span>
           ))}
@@ -149,34 +150,34 @@ export default function BasketballTacticsPage() {
 
         {/* Live roster demo */}
         <section className="mb-12">
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-ink-400 mb-5">
+          <h2 className="w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-sm font-semibold uppercase tracking-widest text-ink-300 mb-5">
             Roster Season Averages
           </h2>
-          <div className="grid gap-3">
+          <div className="grid gap-6">
             {statPlayers.map(p => <PlayerCard key={p.name} player={p} />)}
           </div>
-          <p className="text-xs text-ink-600 mt-3 font-mono">
+          <p className="mt-4 w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs text-ink-300 font-mono">
             Live data via balldontlie.io API · averaged client-side per season
           </p>
         </section>
 
         {/* Tactics board demo */}
         <section className="mb-12">
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-ink-400 mb-5">
+          <h2 className="w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-sm font-semibold uppercase tracking-widest text-ink-300 mb-5">
             Tactics Board
           </h2>
           <CourtSVG />
-          <p className="text-xs text-ink-600 mt-3 font-mono">
+          <p className="mt-4 w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs text-ink-300 font-mono">
             In the app: tap to place player markers · drag to draw motion paths · shake or tap Clear to reset
           </p>
         </section>
 
         {/* Architecture section */}
         <section className="mb-12">
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-ink-400 mb-5">
+          <h2 className="w-fit border border-ink-700 bg-ink-900 px-3 py-1.5 text-sm font-semibold uppercase tracking-widest text-ink-300 mb-5">
             Architecture
           </h2>
-          <div className="grid sm:grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-2 gap-6">
             {[
               {
                 title: 'Service Layer',
@@ -195,10 +196,10 @@ export default function BasketballTacticsPage() {
                 desc: 'UIViewRepresentable for precise tap-location capture on the tactics board, where SwiftUI TapGesture lacks coordinate data.'
               }
             ].map(card => (
-              <div key={card.title} className="rounded-xl border border-ink-700/40 bg-ink-900/60 p-4">
-                <p className="font-semibold text-white mb-1">{card.title}</p>
-                <p className="text-sm text-ink-400 leading-relaxed">{card.desc}</p>
-              </div>
+              <IsoCard key={card.title} className="p-5">
+                <p className="font-semibold text-ink-50 mb-1">{card.title}</p>
+                <p className="text-sm text-ink-300 leading-relaxed">{card.desc}</p>
+              </IsoCard>
             ))}
           </div>
         </section>
@@ -209,10 +210,10 @@ export default function BasketballTacticsPage() {
             href="https://github.com/brooksRoley/NBASwiftTactics"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm text-ink-300 hover:text-white border border-ink-700/60 hover:border-ink-500 rounded-lg px-4 py-2 transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-ink-200 hover:text-ink-50 bg-ink-900 border border-ink-700 hover:border-ink-400 px-4 py-2 transition-colors"
           >
             View source on GitHub
-            <svg className="w-3.5 h-3.5 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
           </a>

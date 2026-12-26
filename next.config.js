@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Back returns to where the visitor was on the page, not to its top.
+  experimental: { scrollRestoration: true },
   async redirects() {
     return [
       // The tip jar is retired (2026-10-23); old links land on the home page.

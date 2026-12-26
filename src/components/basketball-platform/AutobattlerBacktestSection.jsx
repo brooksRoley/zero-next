@@ -11,6 +11,10 @@ import TeamResidualsTable from 'src/components/autobattler/TeamResidualsTable'
 import CoefficientsTable from 'src/components/autobattler/CoefficientsTable'
 import ShotHeatmap from 'src/components/autobattler/ShotHeatmap'
 
+// The tables are tuned for a dark ground (pale green and rose figures), so they
+// keep one as an inset. Fixed colours: the ink tokens turn light on this page.
+const INSET = 'bg-[#1A2638] p-4 text-[#F5F2ED]'
+
 // ── Autobattler Backtest Section ──────────────────────────────────────────────────────
 
 export default function AutobattlerBacktestSection() {
@@ -34,8 +38,8 @@ export default function AutobattlerBacktestSection() {
     }).catch(() => setHeroData(null))
   }, [heroPlayerId])
 
-  if (error) return <div className="text-sm opacity-70">Backtest not yet activated: {error}</div>
-  if (!summary) return <div className="text-sm opacity-70">Loading backtest...</div>
+  if (error) return <div className="text-sm text-ink-200">Backtest not yet activated: {error}</div>
+  if (!summary) return <div className="text-sm text-ink-200">Loading backtest...</div>
 
   return (
     <div className="space-y-10">
@@ -45,21 +49,23 @@ export default function AutobattlerBacktestSection() {
         <Scorecard label="Version" value={summary.version} />
       </div>
       <div>
-        <h3 className="text-xl mb-3">Team residuals</h3>
-        <TeamResidualsTable rows={summary.teams ?? []} />
+        <h3 className="text-xl text-ink-50 mb-3">Team residuals</h3>
+        <div className={INSET}><TeamResidualsTable rows={summary.teams ?? []} /></div>
       </div>
       {heroData && (
         <div>
-          <h3 className="text-xl mb-3">Player shot origins (sim vs prior)</h3>
-          <ShotHeatmap simBins={heroData.sim_shot_bins ?? {}} priorBins={heroData.actual_shot_bins ?? {}} />
+          <h3 className="text-xl text-ink-50 mb-3">Player shot origins (sim vs prior)</h3>
+          <div className={INSET}>
+            <ShotHeatmap simBins={heroData.sim_shot_bins ?? {}} priorBins={heroData.actual_shot_bins ?? {}} />
+          </div>
         </div>
       )}
       <div>
-        <h3 className="text-xl mb-3">Active coefficients</h3>
-        <CoefficientsTable coeffs={summary.coefficients ?? {}} />
+        <h3 className="text-xl text-ink-50 mb-3">Active coefficients</h3>
+        <div className={INSET}><CoefficientsTable coeffs={summary.coefficients ?? {}} /></div>
       </div>
-      <details className="text-sm opacity-80">
-        <summary className="cursor-pointer opacity-100">Methodology</summary>
+      <details className="text-sm text-ink-200">
+        <summary className="cursor-pointer text-ink-50">Methodology</summary>
         <p className="mt-3 leading-relaxed">
           The engine uses a stat-mapper (real season stats → 0-100 ratings) feeding a
           Monte Carlo game simulator. Coefficients are fit with CMA-ES against a
@@ -79,9 +85,9 @@ export default function AutobattlerBacktestSection() {
 
 function Scorecard({ label, value }) {
   return (
-    <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
-      <div className="text-xs opacity-60">{label}</div>
-      <div className="text-2xl font-mono mt-1">{value}</div>
+    <div className="p-4 bg-ink-800 border border-ink-700">
+      <div className="text-xs text-ink-300">{label}</div>
+      <div className="text-2xl font-mono mt-1 text-ink-50">{value}</div>
     </div>
   )
 }

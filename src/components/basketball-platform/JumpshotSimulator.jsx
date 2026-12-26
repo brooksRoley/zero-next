@@ -7,6 +7,7 @@
  * about them. Animation runs on a canvas via requestAnimationFrame.
  */
 import { useState, useEffect, useRef, useCallback } from 'react'
+import IsoCard from 'src/components/world/IsoCard'
 
 // ── Jumpshot Simulator ────────────────────────────────────────────────────────
 
@@ -217,8 +218,8 @@ function JsSlider({ label, sub, value, min, max, onChange, unit = '', kyrie, edu
   return (
     <div className="group relative">
       <div className="flex justify-between text-xs font-mono mb-1">
-        <span className="text-ink-400 flex items-center gap-1.5">
-          {label} <span className="text-ink-600 text-[10px]">{sub}</span>
+        <span className="text-ink-300 flex items-center gap-1.5">
+          {label} <span className="text-ink-300 text-[10px]">{sub}</span>
         </span>
         <span className="text-ink-300">{value}{unit}</span>
       </div>
@@ -227,13 +228,13 @@ function JsSlider({ label, sub, value, min, max, onChange, unit = '', kyrie, edu
         onChange={e => onChange(Number(e.target.value))}
         className="w-full h-1.5 accent-brass-500 cursor-pointer"
       />
-      <div className="flex justify-between text-[9px] font-mono text-ink-700 mt-0.5">
+      <div className="flex justify-between text-[9px] font-mono text-ink-300 mt-0.5">
         <span>{min}{unit}</span>
         <span>Kyrie ≈ {kyrie}{unit}</span>
         <span>{max}{unit}</span>
       </div>
       {edu && (
-        <p className="hidden group-hover:block absolute z-10 bottom-full mb-2 left-0 w-48 bg-ink-900 border border-ink-700 p-2 text-[10px] text-ink-300 font-sans rounded shadow-xl leading-relaxed">
+        <p className="hidden group-hover:block absolute z-10 bottom-full mb-2 left-0 w-48 bg-ink-900 border border-ink-700 p-2 text-[10px] text-ink-300 font-sans leading-relaxed">
           {edu}
         </p>
       )}
@@ -371,29 +372,29 @@ export default function JumpshotSimulator() {
   const gameOver = horse === 'HORSE'
 
   return (
-    <div className="rounded-2xl border border-ink-700/40 bg-ink-900/60 overflow-hidden">
+    <IsoCard>
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-ink-800/60">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-ink-700">
         <div>
-          <h3 className="text-base font-semibold text-white">Jumpshot Lab — HORSE</h3>
-          <p className="text-xs text-ink-400 font-mono mt-0.5">
+          <h3 className="text-base font-semibold text-ink-50">Jumpshot Lab — HORSE</h3>
+          <p className="text-xs text-ink-300 font-mono mt-0.5">
             {lastResult ? lastResult.comment : "Set your form. Shoot. Don't spell HORSE."}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex gap-0.5 font-mono text-lg font-black tracking-widest bg-ink-950 px-2 py-0.5 rounded-md border border-ink-800/60 shadow-inner">
+          <div className="flex gap-0.5 font-mono text-lg font-black tracking-widest bg-ink-950 px-2 py-0.5 border border-ink-700">
             {'HORSE'.split('').map((L, i) => (
-              <span key={i} className={i < horse.length ? 'text-red-500 drop-shadow-[0_0_8px_rgba(239,68,68,0.8)]' : 'text-ink-800/50'}>{L}</span>
+              <span key={i} className={i < horse.length ? 'text-red-800 underline underline-offset-4' : 'text-ink-300 font-normal'}>{L}</span>
             ))}
           </div>
           {fgPct !== null && (
-            <span className="text-xs font-mono text-ink-500">
+            <span className="text-xs font-mono text-ink-300">
               {stats.makes}/{stats.attempts} ({fgPct}%)
             </span>
           )}
           <button
             onClick={reset}
-            className="text-xs text-ink-500 hover:text-white border border-ink-800 hover:border-ink-500 rounded-md px-2.5 py-1 transition-colors"
+            className="text-xs text-ink-300 hover:text-ink-50 border border-ink-700 hover:border-ink-400 px-2.5 py-1 transition-colors"
           >
             Reset
           </button>
@@ -406,20 +407,20 @@ export default function JumpshotSimulator() {
           ref={canvasRef}
           width={JS.W}
           height={JS.H}
-          className="w-full block rounded-lg"
+          className="w-full block"
         />
       </div>
 
       {gameOver ? (
         <div className="text-center py-10 px-6">
-          <p className="font-mono text-3xl font-black text-red-500 drop-shadow-[0_0_12px_rgba(239,68,68,0.8)] tracking-[0.2em] mb-2">H-O-R-S-E</p>
+          <p className="font-mono text-3xl font-black text-red-800 tracking-[0.2em] mb-2">H-O-R-S-E</p>
           <p className="text-ink-300 text-sm mb-6 leading-relaxed">
-            You shot <span className="font-bold text-white">{fgPct}%</span> from the field with <span className="font-bold text-white">{stats.makes}</span> makes.<br/>
+            You shot <span className="font-bold text-ink-50">{fgPct}%</span> from the field with <span className="font-bold text-ink-50">{stats.makes}</span> makes.<br/>
             Analyze your form and try again to improve your consistency.
           </p>
           <button
             onClick={reset}
-            className="px-6 py-2.5 rounded-xl bg-brass-600 hover:bg-brass-500 text-ink-950 font-bold text-sm transition-all shadow-[0_0_15px_rgba(217,70,239,0.4)] hover:shadow-[0_0_25px_rgba(217,70,239,0.6)] hover:-translate-y-0.5"
+            className="px-6 py-2.5 bg-[#552583] hover:bg-[#432069] text-[#FDB927] font-bold text-sm transition-colors"
           >
             Run It Back
           </button>
@@ -429,17 +430,17 @@ export default function JumpshotSimulator() {
           {/* Kyrie form meter */}
           <div>
             <div className="flex justify-between text-xs font-mono mb-1.5">
-              <span className="text-ink-500">Kyrie Form Match</span>
-              <span style={{ color: kPct > 75 ? '#10b981' : kPct > 50 ? '#f59e0b' : '#ef4444' }}>
+              <span className="text-ink-300">Kyrie Form Match</span>
+              <span style={{ color: kPct > 75 ? '#166534' : kPct > 50 ? '#92400E' : '#991B1B' }}>
                 {kPct}%
               </span>
             </div>
-            <div className="h-1.5 bg-ink-800 rounded-full overflow-hidden">
+            <div className="h-1.5 bg-ink-800 overflow-hidden">
               <div
-                className="h-full rounded-full transition-all duration-150"
+                className="h-full transition-all duration-150"
                 style={{
                   width: `${kPct}%`,
-                  background: kPct > 75 ? '#10b981' : kPct > 50 ? '#f59e0b' : '#ef4444',
+                  background: kPct > 75 ? '#166534' : kPct > 50 ? '#92400E' : '#991B1B',
                 }}
               />
             </div>
@@ -459,20 +460,20 @@ export default function JumpshotSimulator() {
               value={shotType}
               onChange={e => setShotType(e.target.value)}
               disabled={shooting}
-              className="flex-1 bg-ink-950/60 border border-ink-700/50 rounded-lg px-3 py-2 text-ink-200 text-sm focus:outline-none focus:border-brass-500/50"
+              className="flex-1 bg-ink-950 border border-ink-700 px-3 py-2 text-ink-200 text-sm focus:outline-none focus:border-brass-400 focus-visible:ring-2 focus-visible:ring-brass-400"
             >
               {JS_SHOT_TYPES.map(t => <option key={t.label}>{t.label}</option>)}
             </select>
             <button
               onClick={shoot}
               disabled={shooting}
-              className="flex-1 py-2 rounded-xl bg-brass-600 hover:bg-brass-500 disabled:bg-ink-700 disabled:text-ink-500 text-ink-950 font-semibold text-sm transition-colors"
+              className="flex-1 py-2 bg-[#552583] hover:bg-[#432069] disabled:bg-ink-800 disabled:text-ink-300 text-[#FDB927] font-semibold text-sm transition-colors"
             >
               {shooting ? 'In the air…' : 'Shoot'}
             </button>
           </div>
         </div>
       )}
-    </div>
+    </IsoCard>
   )
 }

@@ -1,108 +1,116 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest'
+import { createElement } from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import {
   altitudeAt,
   BOTTOM,
-  colorAt,
   contrast,
   hexToRgb,
   metresAt,
+  mix,
+  PAGE_ORDER,
   readout,
-  scenery,
-  TEXT_REACH,
-  TONES,
-  toneFor,
   TOP,
+  worstContrast,
+  ZONE_BY_ID,
   zoneAt,
   ZONES,
-  worstContrast,
 } from 'src/lib/deepDive'
 import { railFraction } from 'src/components/DepthGauge'
+import { CHAPTERS } from 'src/lib/world/chapters'
+import { getWorld } from 'src/lib/world/store'
+import { AVAILABILITY, HEADLINE } from 'src/lib/resume'
+import Home from 'src/pages/index'
 
-// The home page's dive (2026-12-01). The copy sits straight on the drawn world,
-// with no card behind it, so the colours are the accessibility: every line of
-// copy must meet WCAG AA against the sky or sea at every altitude it can reach.
-describe('copy stays readable over the world', () => {
-  for (const night of [false, true]) {
-    for (const zone of ZONES) {
-      it(`${zone.name} by ${night ? 'night' : 'day'} meets 4.5:1 across its reach`, () => {
-        const tone = toneFor(zone, night)
-        const { ratio, at } = worstContrast(
-          [tone.fg, tone.body, tone.muted].map(hexToRgb),
-          (z) => colorAt(z, night),
-          zone.altitude - TEXT_REACH,
-          zone.altitude + TEXT_REACH,
-          0.01,
-        )
-        expect(ratio, `worst at altitude ${at.toFixed(2)}`).toBeGreaterThanOrEqual(4.5)
-      })
-    }
-  }
+// 2026-12-25: the drawn sea and night mode are gone (docs/isometric-world.md),
+// so the per-altitude contrast sweeps became checks on the light home palette.
+describe('copy stays readable on the light home palette', () => {
+  const { sky, top, ink, body, muted, accent } = CHAPTERS.home
+  const [high, low] = sky.map(hexToRgb)
 
-  it('the accent (link underline on hover) is at least 3:1 where it is used', () => {
-    for (const night of [false, true]) {
-      for (const zone of ZONES) {
-        const tone = toneFor(zone, night)
-        expect(contrast(hexToRgb(tone.accent), colorAt(zone.altitude, night)), zone.id).toBeGreaterThanOrEqual(3)
-      }
-    }
-  })
-
-  it('night copy is always light', () => {
-    for (const zone of ZONES) expect(toneFor(zone, true)).toBe(TONES.light)
+  it.each(Object.entries({ ink, body, muted, accent }))('%s meets 4.5:1 on the card face and across the sky', (_name, colour) => {
+    const fg = hexToRgb(colour)
+    expect(contrast(fg, hexToRgb(top))).toBeGreaterThanOrEqual(4.5)
+    expect(worstContrast(fg, (t) => mix(high, low, t), 0, 1, 0.02).ratio).toBeGreaterThanOrEqual(4.5)
   })
 })
 
-describe('the world', () => {
-  it('gets darker the deeper you go, and the higher you climb past the clouds', () => {
-    const lum = (z: number) => contrast(colorAt(z, false), [0, 0, 0])
-    for (let z = -0.1; z > -5; z -= 0.1) expect(lum(z)).toBeLessThanOrEqual(lum(z + 0.1) + 1e-9)
-    for (let z = 1.6; z < 3.6; z += 0.1) expect(lum(z + 0.1)).toBeLessThanOrEqual(lum(z) + 1e-9)
+// The server-rendered page is what a visitor without JavaScript gets, and what
+// everyone sees first. The sky used to be added above the hero after load,
+// which shifted the layout and put two sections ahead of the h1.
+describe('the page as served', () => {
+  const html = renderToStaticMarkup(createElement(Home))
+
+  it('has every zone, in page order, before any script runs', () => {
+    const ids = [...html.matchAll(/<section id="(\w+)"/g)].map((m) => m[1])
+    expect(ids).toEqual(PAGE_ORDER)
+    expect([...PAGE_ORDER].sort()).toEqual(ZONES.map((z) => z.id).sort())
   })
 
-  it('zones run top to bottom with the surface in the middle', () => {
-    const alts = ZONES.map((z) => z.altitude)
-    expect([...alts].sort((a, b) => b - a)).toEqual(alts)
-    expect(zoneAt(0).id).toBe('surface')
-    expect(TOP).toBeGreaterThan(0)
-    expect(BOTTOM).toBeLessThan(0)
+  it('puts the h1, the pitch and the resume link ahead of everything else', () => {
+    const h1 = html.indexOf('<h1')
+    expect(h1).toBeGreaterThan(-1)
+    expect(h1).toBeLessThan(html.indexOf('<h2'))
+    expect(html.indexOf(HEADLINE)).toBeGreaterThan(h1)
+    expect(html.indexOf(AVAILABILITY)).toBeLessThan(html.indexOf('<a '))
+    expect(html.slice(html.indexOf('<a ')).match(/href="([^"]+)"/)?.[1]).toBe('/resume')
+    expect(html.search(/<a |<button/)).toBeGreaterThan(h1)
   })
 
-  it('stars only in space, light rays only near the surface, glow only in the dark', () => {
-    expect(scenery(0.2).stars).toBe(0)
-    expect(scenery(2.6).stars).toBe(1)
-    expect(scenery(-0.05).rays).toBeGreaterThan(0.9)
-    expect(scenery(-2).rays).toBe(0)
-    expect(scenery(-1).glow).toBe(0)
-    expect(scenery(-3.5).glow).toBe(1)
-    expect(scenery(1.2).clouds).toBe(1)
-    expect(scenery(-1).clouds).toBe(0)
+  it('has a target for every jump link', () => {
+    const targets = [...html.matchAll(/href="#(\w+)"/g)].map((m) => m[1])
+    expect(new Set(targets)).toEqual(new Set(PAGE_ORDER))
+    for (const id of targets) expect(html).toContain(`id="${id}"`)
+  })
+})
+
+describe('the loose tile', () => {
+  it('uncovers the path, says so once, and links to no art piece', () => {
+    render(createElement(Home))
+    const status = screen.getByRole('status')
+    expect(status.textContent).toBe('')
+    const tile = screen.getByRole('button', { name: 'lift the loose tile' })
+    fireEvent.click(tile)
+    expect(getWorld().found).toEqual(['luminousFlow'])
+    expect(status.textContent).toMatch(/on the map/)
+    expect(tile.getAttribute('aria-disabled')).toBe('true')
+    expect(document.querySelector('a[href*="luminous"]')).toBeNull()
+
+    // A returning visitor sees the line but does not hear it announced again.
+    cleanup()
+    render(createElement(Home))
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(screen.getByText(/on the map/)).toBeTruthy()
+    cleanup()
   })
 })
 
 describe('scroll to altitude', () => {
-  const h = 800
-  const centers = ZONES.map((_, i) => h / 2 + i * h) // one screen per zone
+  const centers = PAGE_ORDER.map((_, i) => 400 + i * 800) // one 800px screen per zone
 
   it('reads each zone’s altitude when it is centred', () => {
-    ZONES.forEach((z, i) => expect(altitudeAt(centers[i], centers, h)).toBeCloseTo(z.altitude))
+    PAGE_ORDER.forEach((id, i) => expect(altitudeAt(centers[i], centers), id).toBeCloseTo(ZONE_BY_ID[id].altitude))
   })
 
-  it('interpolates between zones and keeps going past either end', () => {
-    const mid = altitudeAt((centers[3] + centers[4]) / 2, centers, h)
-    expect(mid).toBeCloseTo((ZONES[3].altitude + ZONES[4].altitude) / 2)
-    expect(altitudeAt(centers[0] - h, centers, h)).toBeCloseTo(TOP + 1)
-    expect(altitudeAt(centers[6] + h, centers, h)).toBeCloseTo(BOTTOM - 1)
+  it('interpolates between floors and holds past either end', () => {
+    expect(altitudeAt((centers[2] + centers[3]) / 2, centers)).toBeCloseTo(-2.5)
+    expect(altitudeAt(centers[0] - 800, centers)).toBe(0)
+    expect(altitudeAt(centers[6] + 800, centers)).toBe(TOP)
   })
 
-  it('before the sky mounts, the first section measured is the surface', () => {
-    const surfaceDown = centers.slice(2).map((c) => c - 2 * h)
-    expect(altitudeAt(surfaceDown[0], surfaceDown, h)).toBeCloseTo(ZONES[2].altitude)
+  it('cuts from the floor to the clouds without passing the zones between', () => {
+    const floor = PAGE_ORDER.indexOf('abyss')
+    for (let y = centers[floor]; y <= centers[floor + 1]; y += 20) {
+      expect(['abyss', 'clouds']).toContain(zoneAt(altitudeAt(y, centers)).id)
+    }
   })
 })
 
 describe('the depth gauge', () => {
   it('reads metres the way the labels on the page do', () => {
-    expect(readout(0.22)).toBe('at the surface')
+    expect(readout(0)).toBe('at the surface')
     expect(metresAt(-1)).toBe(-100)
     expect(metresAt(-2)).toBe(-600)
     expect(readout(-3)).toBe('2.5 km deep')
@@ -112,7 +120,7 @@ describe('the depth gauge', () => {
   })
 
   it('moves monotonically with altitude', () => {
-    for (let z = -5; z < 3.4; z += 0.05) expect(metresAt(z + 0.05)).toBeGreaterThanOrEqual(metresAt(z))
+    for (let z = -5; z < 3; z += 0.05) expect(metresAt(z + 0.05)).toBeGreaterThanOrEqual(metresAt(z))
   })
 
   it('puts the top zone at the top of the rail and the floor at the bottom', () => {

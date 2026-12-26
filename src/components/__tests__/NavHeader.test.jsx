@@ -55,6 +55,28 @@ describe("NavHeader desktop dropdown a11y", () => {
   });
 });
 
+describe("NavHeader Escape", () => {
+  it("closes the open dropdown and returns focus to its trigger", () => {
+    render(<NavHeader />);
+    const btn = screen.getByRole("button", { name: "Games" });
+    fireEvent.click(btn);
+    const link = document.getElementById("nav-submenu-Games").querySelector("a");
+    link.focus();
+    fireEvent.keyDown(link, { key: "Escape" });
+    expect(document.getElementById("nav-submenu-Games")).toBeNull();
+    expect(document.activeElement).toBe(btn);
+  });
+
+  it("closes the mobile menu and returns focus to the toggle", () => {
+    render(<NavHeader />);
+    const toggle = screen.getByRole("button", { name: "Toggle menu" });
+    fireEvent.click(toggle);
+    fireEvent.keyDown(document.querySelector("#mobile-menu a"), { key: "Escape" });
+    expect(document.getElementById("mobile-menu")).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+  });
+});
+
 describe("NavHeader Basketball entry", () => {
   it("is a plain link to the hub, not a dropdown", () => {
     render(<NavHeader />);
