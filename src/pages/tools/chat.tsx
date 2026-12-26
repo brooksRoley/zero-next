@@ -607,6 +607,9 @@ export default function ChatSandbox() {
     <main className="min-h-screen terrain-page-bg font-sans flex flex-col">
       <Head>
         <title>Chat Sandbox | Brooks Roley</title>
+        <meta property="og:title" content="Chat Sandbox | Brooks Roley" key="og:title" />
+        <meta name="description" content="Build a cast of AI characters, give each one a model and a role, and watch them talk." />
+        <meta property="og:description" content="Build a cast of AI characters, give each one a model and a role, and watch them talk." key="og:description" />
       </Head>
 
       {/* Header */}

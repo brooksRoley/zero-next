@@ -36,6 +36,8 @@ export default function GoPuzzlesIndex() {
     <div className="min-h-screen bg-ink-950 text-white">
       <Head>
         <title>Go Puzzles | Brooks Roley</title>
+        <meta property="og:title" content="Go Puzzles | Brooks Roley" key="og:title" />
+        <meta property="og:description" content="Curated tsumego — Go life-and-death and capture problems. Click a puzzle to solve it interactively." key="og:description" />
         <meta name="description" content="Curated tsumego — Go life-and-death and capture problems. Click a puzzle to solve it interactively." />
       </Head>
 

@@ -683,6 +683,9 @@ export default function ModelArena() {
     <main className="min-h-screen terrain-page-bg font-sans flex flex-col">
       <Head>
         <title>Model Arena | Brooks Roley</title>
+        <meta property="og:title" content="Model Arena | Brooks Roley" key="og:title" />
+        <meta name="description" content="Put one prompt to two language models and compare their answers side by side." />
+        <meta property="og:description" content="Put one prompt to two language models and compare their answers side by side." key="og:description" />
       </Head>
 
       {/* Header */}

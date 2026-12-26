@@ -146,6 +146,8 @@ export default function GuestBook() {
     <>
       <Head>
         <title>Guest Book | Brooks Roley</title>
+        <meta property="og:title" content="Guest Book | Brooks Roley" key="og:title" />
+        <meta property="og:description" content="Sign the guest book — build a short-story prompt from collaborative ad-lib rubrics" key="og:description" />
         <meta name="description" content="Sign the guest book — build a short-story prompt from collaborative ad-lib rubrics" />
       </Head>
 

@@ -37,6 +37,8 @@ export default function Contact() {
     <main className="min-h-screen bg-ink-950 text-white">
       <Head>
         <title>Contact | Brooks Roley</title>
+        <meta property="og:title" content="Contact | Brooks Roley" key="og:title" />
+        <meta property="og:description" content="Reach Brooks Roley by email, on LinkedIn, or book a call." key="og:description" />
         <meta name="description" content="Reach Brooks Roley by email, on LinkedIn, or book a call." />
       </Head>
 

@@ -131,6 +131,7 @@ export default function Work() {
     <main className="min-h-screen bg-ink-950 text-ink-100">
       <Head>
         <title>Work | Brooks Roley</title>
+        <meta property="og:description" content={WORK_DESCRIPTION} key="og:description" />
         <meta
           name="description"
           content={WORK_DESCRIPTION}
