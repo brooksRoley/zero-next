@@ -24,3 +24,15 @@ describe('Hardwood case study', () => {
     expect(Object.values(SOURCE).every((u) => u.startsWith('https://github.com/brooksRoley/'))).toBe(true)
   })
 })
+
+describe('Hardwood page order', () => {
+  // Brooks, 2026-12-25: the page should explain how and why to play before how
+  // it's built. The build notes stay (the homepage links to them), but last.
+  it('puts how to play ahead of the build notes', () => {
+    const page = fs.readFileSync(path.join(process.cwd(), 'src/pages/games/hardwood.tsx'), 'utf8')
+    const play = page.indexOf('id="hw-first-run"')
+    const built = page.indexOf('id="hw-architecture"')
+    expect(play).toBeGreaterThan(-1)
+    expect(built).toBeGreaterThan(play)
+  })
+})
