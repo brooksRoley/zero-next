@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { fetchStats } from "src/lib/nba/client";
 import { cached } from "src/lib/nba/cache";
 import { currentNbaSeason, currentSeasonType } from "src/lib/nba/season";
+import { sendApiError } from "src/lib/apiError";
 
 function formatDate(d: Date): string {
   return `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/${d.getFullYear()}`;
@@ -114,7 +115,6 @@ export default async function handler(
     const data = await cached("last_night", fetchLastNight, 3600);
     res.status(200).json({ data, _meta: { endpoint: "last_night" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/analytics/last-night");
   }
 }

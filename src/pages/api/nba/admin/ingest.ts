@@ -74,7 +74,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const count = await upsertPlayers(sql, rows);
     results.push({ endpoint: "players", status: "ok", rows: count });
   } catch (e) {
-    results.push({ endpoint: "players", status: "error", rows: 0, error: (e as Error).message });
+    console.error("[nba/admin/ingest]", "players", e);
+    results.push({ endpoint: "players", status: "error", rows: 0, error: "ingest failed (see server logs)" });
   }
 
   // Player season stats (gold) — qualified players' per-game averages.
@@ -147,7 +148,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const count = await upsertPlayerSeasonStats(sql, season, rows);
     results.push({ endpoint: "season_stats", status: "ok", rows: count });
   } catch (e) {
-    results.push({ endpoint: "season_stats", status: "error", rows: 0, error: (e as Error).message });
+    console.error("[nba/admin/ingest]", "season_stats", e);
+    results.push({ endpoint: "season_stats", status: "error", rows: 0, error: "ingest failed (see server logs)" });
   }
 
   // Standings + Teams — ESPN standings joined to canonical NBA team ids.
@@ -182,7 +184,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const teamCount = await upsertTeams(sql, teamRows);
     results.push({ endpoint: "standings", status: "ok", rows: teamCount + count });
   } catch (e) {
-    results.push({ endpoint: "standings", status: "error", rows: 0, error: (e as Error).message });
+    console.error("[nba/admin/ingest]", "standings", e);
+    results.push({ endpoint: "standings", status: "error", rows: 0, error: "ingest failed (see server logs)" });
   }
 
   const failed = results.filter((r) => r.status === "error");

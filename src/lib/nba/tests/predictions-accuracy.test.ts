@@ -56,7 +56,7 @@ describe("GET /api/nba/predictions/accuracy", () => {
     await handler(createMockReq(), res);
 
     expect(res._status).toBe(503);
-    expect(res._json.error).toContain("connection terminated");
+    expect(res._json.error).not.toContain("connection terminated");
   });
 
   it("computes stats from settled rows when the table has data", async () => {

@@ -13,6 +13,7 @@ import { fetchContracts } from "src/lib/nba/salaries";
 import { upsertPlayerSalaries, logBronzeIngestion } from "src/lib/nba/db/writers";
 import { CAP_SEASON_YEAR } from "src/lib/nba/capConstants";
 import { isAuthorizedAdminRequest } from "src/lib/adminAuth";
+import { sendApiError } from "src/lib/apiError";
 
 export const config = { maxDuration: 60 };
 
@@ -50,6 +51,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       timestamp: new Date().toISOString(),
     });
   } catch (e) {
-    res.status(502).json({ error: (e as Error).message });
+    sendApiError(res, 502, e, "nba/admin/ingest-salaries");
   }
 }

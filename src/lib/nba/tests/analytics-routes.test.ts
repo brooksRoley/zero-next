@@ -177,13 +177,13 @@ describe("GET /api/nba/analytics/league-lens", () => {
     expect(res._headers["Cache-Control"]).toContain("s-maxage");
   });
 
-  it("returns 503 with the message when the DB fails", async () => {
+  it("returns 503 with a generic message when the DB fails", async () => {
     mockSql.mockRejectedValue(new Error("Neon connection refused"));
     const { default: handler } = await import("src/pages/api/nba/analytics/league-lens");
     const res = createMockRes();
     await handler(createMockReq(), res);
     expect(res._status).toBe(503);
-    expect(res._json.error).toContain("refused");
+    expect(res._json.error).not.toContain("refused");
   });
 });
 

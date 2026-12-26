@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { ensureEventsSchema } from "src/lib/eventsSchema";
 import { visitorContext } from "src/lib/visitorContext";
+import { sendApiError } from "src/lib/apiError";
 
 const RATE_LIMIT_MAX = 20;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
@@ -151,6 +152,6 @@ export default async function handler(
 
     return res.status(202).json({ success: true });
   } catch (e: unknown) {
-    return res.status(503).json({ error: e instanceof Error ? e.message : "Unknown error" });
+    return sendApiError(res, 503, e, "events");
   }
 }

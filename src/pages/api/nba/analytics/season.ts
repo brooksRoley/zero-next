@@ -14,6 +14,7 @@ import { currentNbaSeason } from "src/lib/nba/season";
 import { TEAMS_BY_ID } from "src/lib/nba/teams-static";
 import { CAP_SEASON_YEAR } from "src/lib/nba/capConstants";
 import { normalizeConference } from "../teams/index";
+import { sendApiError } from "src/lib/apiError";
 
 const round1 = (v: unknown) => Math.round((Number(v) || 0) * 10) / 10;
 
@@ -96,7 +97,6 @@ export default async function handler(
     const data = await cached("season_analytics", fetchSeasonAnalytics, 3600);
     res.status(200).json({ data, _meta: { endpoint: "season_analytics" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/analytics/season");
   }
 }

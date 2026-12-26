@@ -5,6 +5,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { isValidAdminKey } from "src/lib/adminAuth";
+import { sendApiError } from "src/lib/apiError";
 
 // The tft_coefficients / tft_predictions table names predate the autobattler rename; kept to avoid migrating production data.
 
@@ -71,7 +72,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     res.status(200).json({ ok: true, message: "autobattler tables ready" });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Setup failed";
-    res.status(500).json({ error: msg });
+    sendApiError(res, 500, e, "nba/autobattler/setup");
   }
 }

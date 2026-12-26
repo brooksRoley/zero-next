@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { fetchStats } from "src/lib/nba/client";
 import { cached } from "src/lib/nba/cache";
 import { currentNbaSeason } from "src/lib/nba/season";
+import { sendApiError } from "src/lib/apiError";
 
 /**
  * Parse the playoff round from an NBA game ID.
@@ -204,7 +205,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    return res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/series");
   }
 }

@@ -7,6 +7,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { cached } from "src/lib/nba/cache";
 import { getTeams } from "./index";
+import { sendApiError } from "src/lib/apiError";
 
 export default async function handler(
   req: NextApiRequest,
@@ -40,7 +41,6 @@ export default async function handler(
       _meta: { endpoint: "team_detail" },
     });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/teams/[id]");
   }
 }

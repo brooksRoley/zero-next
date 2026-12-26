@@ -124,7 +124,7 @@ describe('POST /api/pente/game-result', () => {
     const res = createRes()
     await handler({ method: 'POST', body: VALID_BODY }, res)
     expect(res._status).toBe(500)
-    expect(res._json.error).toMatch(/duplicate key/)
+    expect(res._json.error).not.toMatch(/duplicate key/)
   })
 
   it('returns 200 { result, supported: true } on a successful insert', async () => {

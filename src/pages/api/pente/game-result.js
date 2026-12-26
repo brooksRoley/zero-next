@@ -1,6 +1,7 @@
 // @ts-check
 import { supabase } from 'src/lib/supabase'
 import { createRateLimiter } from 'src/lib/rate-limit'
+import { sendApiError } from 'src/lib/apiError'
 
 const limiter = createRateLimiter(30, 60 * 1000) // 30 writes per minute per IP
 
@@ -59,7 +60,7 @@ export default async function handler(req, res) {
 
   if (error) {
     if (isMissingTable(error)) return res.status(200).json({ supported: false })
-    return res.status(500).json({ error: error.message })
+    return sendApiError(res, 500, error, "pente/game-result")
   }
 
   return res.status(200).json({ result: data, supported: true })

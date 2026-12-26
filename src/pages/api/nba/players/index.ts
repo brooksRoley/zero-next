@@ -7,6 +7,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { sql } from "src/lib/db";
 import { cached } from "src/lib/nba/cache";
 import { currentNbaSeason } from "src/lib/nba/season";
+import { sendApiError } from "src/lib/apiError";
 
 const round1 = (v: unknown) => Math.round((Number(v) || 0) * 10) / 10;
 
@@ -61,7 +62,6 @@ export default async function handler(
     res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=60");
     res.status(200).json({ data, _meta: { count: data.length, season, endpoint: "players" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    res.status(503).json({ error: msg });
+    sendApiError(res, 503, e, "nba/players/index");
   }
 }
