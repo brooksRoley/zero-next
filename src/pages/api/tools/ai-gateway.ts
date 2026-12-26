@@ -37,7 +37,10 @@ function createProviderClient(provider: Provider, apiKey: string) {
   });
 }
 
-/** Long enough for a cold free model, short enough that a visitor is still there. */
+/** Vercel ends a function after about ten seconds unless it asks for longer. */
+export const config = { maxDuration: 60 };
+
+/** Long enough for a cold free model, and short enough for the fallback to have its turn too. */
 const FIRST_TOKEN_MS = 25_000;
 
 /**

@@ -130,7 +130,8 @@ async function generateProfile(
     body: JSON.stringify({ name, oneLiner }),
   });
   if (!res.ok) {
-    const err = await res.json();
+    // A timeout at the host answers in plain text, not JSON.
+    const err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Failed to generate profile");
   }
   const data = await res.json();
@@ -165,7 +166,8 @@ async function streamCharacterResponse(
     signal,
   });
   if (!res.ok) {
-    const err = await res.json();
+    // A timeout at the host answers in plain text, not JSON.
+    const err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Chat request failed");
   }
   const reader = res.body?.getReader();
@@ -229,8 +231,8 @@ function BYOKPanel({
       {open && (
         <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border border-[#DED9CE]/20 bg-[#1A2638] p-4 shadow-2xl z-50">
           <p className="text-xs text-[#E9E3D6]/50 mb-3">
-            Keys are stored in your browser only and sent directly to the
-            provider.
+            Saved in this browser. Each request passes your key through this
+            site&apos;s server to the provider; we don&apos;t store it.
           </p>
           {providers.map((p) => (
             <label key={p.id} className="block mb-2">
