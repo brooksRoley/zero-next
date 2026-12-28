@@ -178,6 +178,8 @@ export default function PlayoffMoments() {
 
   const takeShot = () => {
     if (!chosen || result) return
+    // The attempt's start: the moment was on screen and the player committed a spot.
+    trackGame('puzzle_start', 'moments', { puzzle_id: moment.id })
     const r = gradeSpot(chosen, moment)
     setResult(r)
     setGrades((g) => [...g, r.grade])

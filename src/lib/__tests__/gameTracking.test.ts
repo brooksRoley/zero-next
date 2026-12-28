@@ -85,6 +85,25 @@ describe('every game surface is instrumented', () => {
     expect(source).toMatch(/trackGame\(|useGameTracking\(|createGameTracker\(/)
   })
 
+  // A game that only reports its end cannot be counted as a session or given a
+  // completion rate. Each surface below must fire a start and an outcome under
+  // its own slug (found 2026-12-17: Pass & Cut sent only game_end, Moments only
+  // puzzle_solved/failed, Pente Puzzles only puzzle_solved under the slug 'pente').
+  const PAIRS: Array<[string, string, string[], string[]]> = [
+    ['src/pages/games/pass-and-cut.tsx', 'pass-and-cut', ['game_start'], ['game_end']],
+    ['src/pages/games/moments.tsx', 'moments', ['puzzle_start'], ['puzzle_solved', 'puzzle_failed']],
+    ['src/pages/posts/pente-puzzles.js', 'pente-puzzles', ['puzzle_start'], ['puzzle_solved']],
+  ]
+
+  it.each(PAIRS)('%s fires a start and an outcome under slug %s', (file, slug, starts, outcomes) => {
+    const source = fs.readFileSync(path.join(process.cwd(), file), 'utf8')
+    for (const event of [...starts, ...outcomes]) {
+      expect(source, `${event} missing`).toMatch(new RegExp(`['"]${event}['"]`))
+    }
+    expect(source).toMatch(new RegExp(`trackGame\\([^)]*['"]${slug}['"]`))
+    expect(source).not.toMatch(/trackGame\([^)]*['"]pente['"]/)
+  })
+
   // Hardwood is a built bundle (BballTactics client/game/telemetry.js) served
   // same-origin at /hardwood/. Its game_start / game_end must reach /api/events
   // under the slug 'hardwood' and the same visitor ids as analytics.ts, or a

@@ -14,6 +14,8 @@ import { bestDefenseMove, bestOffenseMove } from "src/lib/games/passcut/solver";
 interface PassCutBoardProps {
   level: Level;
   onResult: (winner: "offense" | "defense") => void;
+  /** Fires once per played board, on the player's first secured lane. */
+  onFirstMove?: () => void;
 }
 
 const DEFENSE_DELAY_MS = 520;
@@ -23,13 +25,14 @@ const HINT_MS = 1300;
 const GOLD = "#FDB927";
 const PURPLE = "#552583";
 
-export default function PassCutBoard({ level, onResult }: PassCutBoardProps) {
+export default function PassCutBoard({ level, onResult, onFirstMove }: PassCutBoardProps) {
   const [gs, setGs] = useState<GameState>(() => initialState(level));
   const [status, setStatus] = useState<"playing" | "done">("playing");
   const [pending, setPending] = useState<GameState | null>(null);
   const [thinking, setThinking] = useState(false);
   const [hintKey, setHintKey] = useState<string | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const started = useRef(false);
 
   const nodeById = useCallback(
     (id: string): NodePos | undefined => level.nodes.find((n) => n.id === id),
@@ -68,6 +71,7 @@ export default function PassCutBoard({ level, onResult }: PassCutBoardProps) {
     setStatus("playing");
     setThinking(false);
     setHintKey(null);
+    started.current = false;
     // If the defense inbounds first, queue its opening cut.
     setPending(init.turn === "defense" ? init : null);
   }, [level]);
@@ -107,6 +111,10 @@ export default function PassCutBoard({ level, onResult }: PassCutBoardProps) {
     if (status !== "playing" || thinking || pending || gs.turn !== "offense") return;
     const key = edgeKey(edge.a, edge.b);
     if (gs.states[key] !== "free") return;
+    if (!started.current) {
+      started.current = true;
+      onFirstMove?.();
+    }
     const next: GameState = {
       states: { ...gs.states, [key]: "secured" },
       turn: "defense",
