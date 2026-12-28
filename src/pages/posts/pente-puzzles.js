@@ -103,7 +103,7 @@ export default function PentePuzzlesPage() {
   const handleSolve = useCallback((puzzleId, puzzleRating, attempts = 0, usedHint = false, solveTimeMs = null) => {
     const result = markSolved(puzzleId, puzzleRating, attempts, usedHint, solveTimeMs)
     setSolveSignal(s => s + 1)
-    trackGame('puzzle_solved', 'pente', {
+    trackGame('puzzle_solved', 'pente-puzzles', {
       puzzle_id: puzzleId,
       rating: puzzleRating ?? null,
       attempts,
@@ -119,6 +119,7 @@ export default function PentePuzzlesPage() {
   }, [markSolved, mode])
 
   const handleSelectPuzzle = useCallback((puzzle) => {
+    trackGame('puzzle_start', 'pente-puzzles', { puzzle_id: puzzle?.id ?? null, mode: 'catalog' })
     setSelectedPuzzle(puzzle)
     setMode('solving')
   }, [])

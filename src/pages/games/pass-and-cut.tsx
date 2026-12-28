@@ -79,6 +79,10 @@ export default function PassAndCutPage() {
     [level.id, persist]
   );
 
+  const handleFirstMove = useCallback(() => {
+    trackGame("game_start", "pass-and-cut", { level: level.id });
+  }, [level.id]);
+
   const goTo = useCallback((i: number) => {
     setIndex(i);
     setResult(null);
@@ -210,7 +214,7 @@ export default function PassAndCutPage() {
 
           {/* Board + result overlay */}
           <div className="relative">
-            <PassCutBoard key={boardKey} level={level} onResult={handleResult} />
+            <PassCutBoard key={boardKey} level={level} onResult={handleResult} onFirstMove={handleFirstMove} />
 
             {result && (
               <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-ink-950/80 p-4 backdrop-blur-sm">
