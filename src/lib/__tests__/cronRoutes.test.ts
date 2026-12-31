@@ -97,3 +97,15 @@ describe("vercel.json cron routes", () => {
     });
   }
 });
+
+// simulate runs hundreds of Monte Carlo sims per game in series. Without a
+// raised maxDuration the host kills it at 10 s on a full slate and no
+// prediction row is written, which is how /tools/nba-accuracy can stay empty.
+describe("long-running cron routes raise maxDuration", () => {
+  it("simulate.ts exports config.maxDuration of at least 30", () => {
+    const src = readFileSync(join(root, "src/pages/api/nba/admin/simulate.ts"), "utf8");
+    const m = src.match(/export const config\s*=\s*\{\s*maxDuration:\s*(\d+)/);
+    expect(m, "simulate.ts has no exported config.maxDuration").not.toBeNull();
+    expect(Number(m![1])).toBeGreaterThanOrEqual(30);
+  });
+});
