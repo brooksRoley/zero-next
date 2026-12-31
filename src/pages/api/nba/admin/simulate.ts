@@ -10,6 +10,10 @@ import { currentNbaSeason } from "src/lib/nba/season";
 import { CALIBRATION_VERSION } from "src/lib/nba/predictions/version";
 import { isAuthorizedAdminRequest } from "src/lib/adminAuth";
 
+// 500 sims x 600 ticks per game, run one game after another: well past the
+// host's default 10 s limit on a full slate. Same cap as ingest.ts.
+export const config = { maxDuration: 60 };
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   // Vercel Cron calls GET with `Authorization: Bearer $CRON_SECRET`; manual
   // runs POST with x-admin-key. cronRoutes.test.ts keeps this in step with
